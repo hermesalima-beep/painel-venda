@@ -1187,8 +1187,7 @@ async function fetchAll(build){
 // Vendas de transactions; itens de pos_venda_item, porque transaction_items tem
 // linhas repetidas por antigas importações de planilha. desde = só as vendas a partir da data.
 async function buscarVendas(desde){
-  const admin=userRole==='admin';
-  const colItens='nr_item,ds_produto,quantidade,vl_preco_venda,vl_total,vl_desconto,bo_devolvido'+(admin?',vl_custo_unit,vl_custo_total,vl_lucro':'');
+  const colItens='nr_item,ds_produto,quantidade,vl_preco_venda,vl_total,vl_desconto,bo_devolvido,vl_custo_unit,vl_custo_total,vl_lucro';
   const [tx,pos]=await Promise.all([
     fetchAll(()=>{ let q=sb.from('transactions').select('*'); if(desde) q=q.gte('fecha',desde); return q.order('fecha',{ascending:false}).order('id'); }),
     fetchAll(()=>{ let q=sb.from('pos_venda').select('id_venda,cd_venda,dt_venda,vl_total,vl_desconto,vl_devolucao,pos_venda_item('+colItens+')').eq('bo_cancelado',false);
@@ -1209,7 +1208,7 @@ async function buscarVendas(desde){
       source:t.source, pos:p, posItens:itens
     };
   });
-  const lucro=!admin?[]:vendas.filter(t=>t.pos).map(t=>{
+  const lucro=vendas.filter(t=>t.pos).map(t=>{
     const p=t.pos, validos=t.posItens.filter(i=>!i.bo_devolvido);
     const custo=validos.reduce((s,i)=>s+ +i.vl_custo_total,0);
     const [d,m,y]=t.dayKey.split('/');
@@ -1272,8 +1271,6 @@ async function onLogin(user){
   document.getElementById('uEmail').textContent = user.email;
   document.getElementById('uBadge').innerHTML = userRole==='admin'?'<span class="abadge">ADMIN</span>':'<span class="vbadge">SÓCIO</span>';
   document.getElementById('userBar').style.display = 'flex';
-  // Custo e lucro só para o administrador
-  document.getElementById('tabBtnLucro').style.display=userRole==='admin'?'':'none';
   switchTab('vendas');
   hideLogin();
   await loadFromSupabase();
