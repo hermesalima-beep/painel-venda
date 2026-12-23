@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>Painel Gerencial de Vendas</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
@@ -19,19 +20,11 @@ body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;backgr
 header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:20px;}
 header h1{font-size:22px;margin-bottom:3px;}
 header .sub{color:var(--muted);font-size:13px;}
-.upload-area{background:var(--card);border:2px dashed var(--border);border-radius:12px;padding:13px 18px;text-align:center;cursor:pointer;min-width:260px;transition:.15s;}
-.upload-area:hover,.upload-area.drag{border-color:var(--accent2);}
-.upload-area input{display:none;}
-.upload-area .hint{font-size:11px;color:var(--muted);margin-top:4px;}
-.hrow{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;}
-.vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;}
 
 /* Buttons */
 .btn{border:none;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-weight:500;}
 .btn-primary{background:var(--accent);color:#fff;}
 .btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--border);}
-.btn-danger{background:transparent;color:var(--danger);border:1px solid var(--danger);}
-.btn-green{background:transparent;color:var(--accent2);border:1px solid var(--accent2);}
 .btn:hover{opacity:.85;}
 
 /* Toast */
@@ -63,7 +56,7 @@ header .sub{color:var(--muted);font-size:13px;}
 .grid2 .card{margin-bottom:0;}
 .grid-equal{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
 .grid-equal .card{margin-bottom:0;}
-canvas{max-height:280px;}
+.cbox{position:relative;height:280px;width:100%;}
 
 /* Section separator */
 .section-label{margin:24px 0 10px;font-size:12px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--border);padding-bottom:8px;}
@@ -134,12 +127,7 @@ table.tx tbody tr.detail-row td{background:#11192a;padding:6px 14px 10px;}
 .lkpi.green .value{color:var(--accent2);}
 .lkpi.warn .value{color:var(--warn);}
 .lkpi.red .value{color:var(--danger);}
-/* ── LUCRO UPLOAD ── */
-.lucro-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;margin-bottom:20px;}
-.lucro-upload{background:var(--card);border:2px dashed var(--border);border-radius:12px;padding:13px 18px;text-align:center;cursor:pointer;min-width:280px;transition:.15s;}
-.lucro-upload:hover,.lucro-upload.drag{border-color:var(--accent2);}
-.lucro-upload .hint{font-size:11px;color:var(--muted);margin-top:4px;}
-.lucro-upload input{display:none;}
+.lucro-header{margin-bottom:20px;}
 .lucro-empty{padding:60px 20px;text-align:center;color:var(--muted);}
 .lucro-empty h2{color:var(--text);margin-bottom:8px;}
 /* ── LUCRO TABLE ── */
@@ -156,6 +144,73 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 .mpill.lo{background:rgba(243,118,107,.15);color:var(--danger);}
 @media(max-width:1000px){.lucro-kpis{grid-template-columns:repeat(3,1fr);}}
 @media(max-width:600px){.lucro-kpis{grid-template-columns:repeat(2,1fr);}}
+/* ── LOGIN ── */
+#loginScreen{display:none;position:fixed;inset:0;background:var(--bg);z-index:1000;align-items:center;justify-content:center;padding:20px;}
+.lcard{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px 28px;width:100%;max-width:380px;}
+.lcard .logo{font-size:34px;text-align:center;margin-bottom:8px;}
+.lcard h2{text-align:center;font-size:19px;}
+.lcard .sub{text-align:center;color:var(--muted);font-size:13px;margin:6px 0 20px;}
+.lfield{margin-bottom:14px;}
+.lfield label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+.lfield input{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:11px 12px;font-size:14px;outline:none;}
+.lfield input:focus{border-color:var(--accent);}
+.lbtn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;}
+.lerr{color:var(--danger);font-size:13px;text-align:center;margin-top:12px;min-height:18px;}
+.user-bar{display:flex;gap:10px;align-items:center;justify-content:flex-end;font-size:12px;color:var(--muted);margin-top:10px;}
+.user-bar b{color:var(--text);}
+.btn-logout{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;}
+.abadge,.vbadge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;background:rgba(91,141,239,.18);color:var(--accent);}
+/* ── FILTROS ── */
+.fbar{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;}
+.fbar .filters:last-child{margin-bottom:0;}
+.filter-label{font-size:12px;min-width:64px;}
+.chip{border:1px solid var(--border);font-family:inherit;padding:8px 14px;font-size:13px;}
+.chip.mes{min-width:104px;min-height:46px;padding:10px 16px;font-size:15px;font-weight:600;border-radius:10px;color:var(--text);text-align:center;}
+.chip.active{color:#fff;}
+.chip:focus-visible,.dfield input:focus-visible,.kpi.link:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;}
+.dfield{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);}
+.dfield input{color-scheme:dark;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px;font-family:inherit;min-height:46px;}
+.dfield input.on{border-color:var(--accent);}
+.kpi.link{cursor:pointer;}
+.kpi.link:hover{border-color:var(--accent);}
+/* ── METAS ── */
+.metas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+.meta{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--mc);border-radius:12px;padding:14px 16px;}
+.meta .label{font-size:12px;color:var(--muted);}
+.meta .value{font-size:24px;font-weight:700;margin-top:4px;color:var(--mc);}
+.meta .value small{font-size:13px;font-weight:500;color:var(--muted);}
+.meta .conta{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;}
+.meta .barra{height:6px;border-radius:3px;background:var(--card2);margin-top:10px;overflow:hidden;}
+.meta .barra i{display:block;height:100%;background:var(--mc);}
+@media(hover:none){.chip:not(.active):hover{border-color:var(--border);}.eicon{opacity:.7;padding:6px 8px;}}
+/* ── CELULAR ── */
+@media(max-width:600px){
+  .wrap{padding:14px 12px;}
+  header h1,.lucro-header h1{font-size:18px;}
+  .user-bar{justify-content:flex-start;flex-wrap:wrap;}
+  .btn-logout{padding:8px 14px;}
+  .tab-btn{flex:1;padding:12px 6px;font-size:13px;}
+  .kpis,.lucro-kpis{gap:8px;}
+  .kpi,.lkpi{padding:12px;min-width:0;}
+  .kpi .value,.lkpi .value{font-size:17px;overflow-wrap:anywhere;}
+  .metas{grid-template-columns:1fr;gap:8px;}
+  .fbar{padding:12px;}
+  .fbar .filter-label{width:100%;}
+  .meses{display:grid;grid-template-columns:repeat(3,1fr);}
+  .meses .filter-label{grid-column:1/-1;}
+  .chip.mes{min-width:0;padding:10px 4px;}
+  .chip{min-height:40px;}
+  .datas{display:grid;grid-template-columns:1fr 1fr;}
+  .datas .filter-label,.datas .btn{grid-column:1/-1;}
+  .dfield{flex-direction:column;align-items:stretch;gap:4px;min-width:0;}
+  .dfield input{width:100%;min-width:0;padding:10px 8px;-webkit-appearance:none;appearance:none;}
+  .card{padding:12px;}
+  .card h3{flex-wrap:wrap;}
+  .grid2,.grid-equal{gap:12px;}
+  .grid2>*,.grid-equal>*{min-width:0;}
+  table.gantt td.row-label{max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+  .cbox{height:260px;}
+}
 </style>
 </head>
 <body>
@@ -185,25 +240,7 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 <header>
   <div>
     <h1>📊 Painel Gerencial de Vendas</h1>
-    <div class="sub" id="subtitle">Carregue um relatório de vendas para começar</div>
-  </div>
-  <div>
-    <div class="admin-only">
-    <div class="hrow">
-      <label class="upload-area" id="dropzone">
-        <div>📂 Clique ou arraste a planilha aqui</div>
-        <div class="hint">Aceita .xls / .xlsx — formato do relatório de vendas</div>
-        <input type="file" id="fileInput" accept=".xls,.xlsx">
-      </label>
-    </div>
-    <div class="vrow">
-      <span class="btn btn-secondary" title="As novas importações sempre serão acrescentadas ao histórico">➕ Acumulação automática</span>
-      <button class="btn btn-green" id="backupBtn">⬇ Backup</button>
-      <label class="btn btn-green" id="restoreLabel" style="cursor:pointer">⬆ Restaurar
-        <input type="file" id="restoreInput" accept=".json" style="display:none">
-      </label>
-      <button class="btn btn-danger" id="clearBtn">🗑 Limpar</button>
-    </div>
+    <div class="sub" id="subtitle">Vendas direto do PDV</div>
   </div>
   <div id="userBar" class="user-bar" style="display:none">
     <span>👤 <b id="uEmail"></b></span>
@@ -213,12 +250,23 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 </header>
 
 <div id="emptyState" class="empty-state">
-  <h2>Nenhum dado carregado</h2>
-  <p>Envie o relatório de vendas (.xls/.xlsx) para gerar o painel gerencial automaticamente.</p>
-  <p style="margin-top:8px;font-size:12px;">Para restaurar um backup anterior, clique em <b>⬆ Restaurar</b>.</p>
+  <h2>Nenhuma venda carregada</h2>
+  <p>As vendas aparecem aqui sozinhas, enviadas pelo PDV da loja.</p>
 </div>
 
 <div id="dashboard" style="display:none">
+
+  <!-- Filtros -->
+  <div class="fbar">
+    <div class="filters meses" id="monthFilters"></div>
+    <div class="filters datas">
+      <span class="filter-label">Período:</span>
+      <label class="dfield">De <input type="date" id="fDe"></label>
+      <label class="dfield">Até <input type="date" id="fAte"></label>
+      <button class="btn btn-secondary" id="fLimparDatas" style="display:none;min-height:46px">Limpar datas</button>
+    </div>
+    <div class="filters" id="vendorFilters"></div>
+  </div>
 
   <!-- KPIs -->
   <div class="kpis">
@@ -227,23 +275,22 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
     <div class="kpi"><div class="label">Nº de Vendas</div><div class="value" id="kpiCount">0</div><div class="sub-value" id="kpiCountSub"></div></div>
     <div class="kpi"><div class="label">Ticket Médio</div><div class="value" id="kpiAvg">R$ 0</div></div>
     <div class="kpi"><div class="label">Vendedores</div><div class="value" id="kpiVendors">0</div></div>
-    <div class="kpi"><div class="label">Período</div><div class="value" id="kpiPeriod" style="font-size:14px">-</div></div>
+    <div class="kpi link" id="kpiPeriodCard" role="button" tabindex="0" title="Escolher as datas"><div class="label">Período 📅</div><div class="value" id="kpiPeriod" style="font-size:14px">-</div></div>
   </div>
 
-  <!-- Filtros -->
-  <div class="filters" id="monthFilters"></div>
-  <div class="filters" id="vendorFilters" style="margin-bottom:14px;"></div>
+  <!-- Metas do mês -->
+  <div class="metas" id="metas"></div>
 
   <!-- Vendas por Vendedor e por Dia -->
   <div class="section-label">💰 Vendas por Vendedor e por Dia</div>
   <div class="grid2">
     <div class="card">
       <h3>Vendas por Vendedor <small>clique para filtrar</small></h3>
-      <canvas id="chartVendor"></canvas>
+      <div class="cbox"><canvas id="chartVendor"></canvas></div>
     </div>
     <div class="card">
-      <h3>Vendas por Dia <small>barras = atual · vermelho = mês anterior · verde = meta R$50k · azul = meta R$100k</small></h3>
-      <canvas id="chartDay"></canvas>
+      <h3>Vendas por Dia <small>barras = atual · vermelho = mês anterior · tracejado = quanto era preciso vender no dia para bater R$50 mil (verde) e R$100 mil (azul)</small></h3>
+      <div class="cbox"><canvas id="chartDay"></canvas></div>
     </div>
   </div>
 
@@ -257,12 +304,12 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
   <div class="grid-equal">
     <div class="card">
       <h3>Top 10 Produtos <small>por valor total vendido</small></h3>
-      <canvas id="chartProducts"></canvas>
+      <div class="cbox"><canvas id="chartProducts"></canvas></div>
       <div class="highlight" id="hlProduct"></div>
     </div>
     <div class="card">
       <h3>Faixa de Preço mais vendida <small>por valor unitário do item</small></h3>
-      <canvas id="chartPrice"></canvas>
+      <div class="cbox"><canvas id="chartPrice"></canvas></div>
       <div class="highlight" id="hlPrice"></div>
     </div>
   </div>
@@ -278,18 +325,18 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 
   <div class="card">
     <h3>Peças por Dia × Categoria <small>empilhado por categoria — eixo Y = unidades vendidas</small></h3>
-    <canvas id="chartPecasDia" style="max-height:300px;"></canvas>
+    <div class="cbox"><canvas id="chartPecasDia"></canvas></div>
   </div>
 
   <div class="grid-equal">
     <div class="card">
       <h3>Peças por Categoria <small>total de unidades</small></h3>
-      <canvas id="chartPecasCat"></canvas>
+      <div class="cbox"><canvas id="chartPecasCat"></canvas></div>
       <div class="highlight" id="hlPecasCat"></div>
     </div>
     <div class="card">
       <h3>Participação por Categoria <small>% de unidades</small></h3>
-      <canvas id="chartPecasDonut"></canvas>
+      <div class="cbox"><canvas id="chartPecasDonut"></canvas></div>
     </div>
   </div>
 
@@ -320,7 +367,6 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
         <tbody id="txBody"></tbody>
       </table>
     </div>
-    <div style="margin-top:10px;font-size:11px;color:var(--muted)" id="checkNote"></div>
   </div>
 
 <datalist id="vendorDatalist"></datalist>
@@ -334,25 +380,29 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
   <div class="lucro-header">
     <div>
       <h1>💰 Resultado Líquido da Venda (Pré-operacional)</h1>
-      <div class="sub" id="lucroSubtitle">Carregue o relatório de vendas com custos para começar</div>
-    </div>
-    <div>
-      <label class="lucro-upload" id="lucroDropzone">
-        <div>📂 Clique ou arraste o relatório de resultado aqui</div>
-        <div class="hint">Aceita .xls / .xlsx — relatório de vendas com custos</div>
-        <input type="file" id="lucroFileInput" accept=".xls,.xlsx">
-      </label>
+      <div class="sub" id="lucroSubtitle">Custos e resultados direto do PDV</div>
     </div>
   </div>
 
   <!-- Empty state -->
   <div id="lucroEmpty" class="lucro-empty">
     <h2>Nenhum dado de resultado carregado</h2>
-    <p>Envie o relatório de vendas com custo (.xls/.xlsx) para gerar o painel de resultado e margem.</p>
+    <p>O resultado aparece aqui sozinho, com os custos enviados pelo PDV.</p>
   </div>
 
   <!-- Dashboard lucro -->
   <div id="lucroDashboard" style="display:none">
+
+    <!-- Filtros -->
+  <div class="fbar">
+    <div class="filters meses" id="lucroMonthFilters"></div>
+    <div class="filters datas">
+      <span class="filter-label">Período:</span>
+      <label class="dfield">De <input type="date" id="lDe"></label>
+      <label class="dfield">Até <input type="date" id="lAte"></label>
+      <button class="btn btn-secondary" id="lLimparDatas" style="display:none;min-height:46px">Limpar datas</button>
+    </div>
+  </div>
 
     <!-- KPIs -->
     <div class="lucro-kpis">
@@ -364,26 +414,23 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
       <div class="lkpi"><div class="label">Nº Vendas</div><div class="value" id="lkpiVendas">0</div><div class="sub" id="lkpiVendasSub"></div></div>
     </div>
 
-    <!-- Month filter -->
-    <div class="filters" id="lucroMonthFilters"></div>
-
     <!-- Receita vs Custo por Mês -->
     <div class="section-label">📅 Receita, Custo &amp; Resultado por Mês</div>
     <div class="card">
       <h3>Receita × Custo × Resultado Mensal <small>barras agrupadas em R$</small></h3>
-      <canvas id="lucroChartMes" style="max-height:300px;"></canvas>
+      <div class="cbox"><canvas id="lucroChartMes"></canvas></div>
     </div>
 
     <!-- Composição geral + Tendência diária -->
     <div class="grid-equal">
       <div class="card">
         <h3>Composição do Resultado <small>receita total</small></h3>
-        <canvas id="lucroChartDonut"></canvas>
+        <div class="cbox"><canvas id="lucroChartDonut"></canvas></div>
         <div class="highlight" id="lucroHlComp"></div>
       </div>
       <div class="card">
         <h3>Tendência do Resultado Líquido da Venda por Dia</h3>
-        <canvas id="lucroChartDia"></canvas>
+        <div class="cbox"><canvas id="lucroChartDia"></canvas></div>
         <div class="highlight" id="lucroHlDia"></div>
       </div>
     </div>
@@ -393,11 +440,11 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
     <div class="grid-equal">
       <div class="card">
         <h3>Receita &amp; Resultado por Categoria <small>R$</small></h3>
-        <canvas id="lucroChartCatValor"></canvas>
+        <div class="cbox"><canvas id="lucroChartCatValor"></canvas></div>
       </div>
       <div class="card">
         <h3>Margem Bruta % por Categoria</h3>
-        <canvas id="lucroChartCatMargem"></canvas>
+        <div class="cbox"><canvas id="lucroChartCatMargem"></canvas></div>
         <div class="highlight" id="lucroHlCatMargem"></div>
       </div>
     </div>
@@ -413,11 +460,11 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
     <div class="grid-equal">
       <div class="card">
         <h3>Top 10 Produtos por Resultado <small>resultado total em R$</small></h3>
-        <canvas id="lucroChartTopLucro"></canvas>
+        <div class="cbox"><canvas id="lucroChartTopLucro"></canvas></div>
       </div>
       <div class="card">
         <h3>Top 10 Produtos por Margem % <small>ganância / receita</small></h3>
-        <canvas id="lucroChartTopMargem"></canvas>
+        <div class="cbox"><canvas id="lucroChartTopMargem"></canvas></div>
       </div>
     </div>
 
@@ -426,11 +473,11 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
     <div class="grid-equal">
       <div class="card">
         <h3>Top 10 Clientes por Receita</h3>
-        <canvas id="lucroChartClienteReceita"></canvas>
+        <div class="cbox"><canvas id="lucroChartClienteReceita"></canvas></div>
       </div>
       <div class="card">
         <h3>Top 10 Clientes por Resultado</h3>
-        <canvas id="lucroChartClienteLucro"></canvas>
+        <div class="cbox"><canvas id="lucroChartClienteLucro"></canvas></div>
       </div>
     </div>
 
@@ -466,10 +513,12 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 // STATE
 // ═══════════════════════════════════════════════
 let allTx = [];
-let filters = { months: new Set(), vendors: new Set(), vendorClick: null, dayClick: null };
+let filters = { months: new Set(), vendors: new Set(), de: '', ate: '', vendorClick: null, dayClick: null };
 let sortState = { key: 'fecha', dir: 'desc' };
 let charts = {};
-const STORAGE_KEY = 'painel_vendas_v2';
+const METAS = [{valor:50000,cor:'#34d399',nome:'R$ 50 mil'},{valor:100000,cor:'#5b8def',nome:'R$ 100 mil'}];
+const FUSO = 'America/Sao_Paulo'; // mesmo horário gravado pelo PDV
+Chart.defaults.maintainAspectRatio = false;
 
 // ═══════════════════════════════════════════════
 // TOAST
@@ -483,105 +532,11 @@ function toast(msg, err=false){
 }
 
 // ═══════════════════════════════════════════════
-// PARSING HELPERS
+// DATAS
 // ═══════════════════════════════════════════════
-function parseNum(s){
-  if(s===null||s===undefined) return null;
-  if(typeof s==='number') return isNaN(s)?null:s;
-  s = String(s).trim().replace(/\./g,'').replace(',','.');
-  const n = parseFloat(s);
-  return isNaN(n)?null:n;
-}
-function cs(v){
-  if(v===null||v===undefined) return null;
-  const s=String(v).trim(); return s===''?null:s;
-}
-function matchLabel(val, label){
-  const m = val.match(new RegExp('^'+label+':\\s*(.*)$'));
-  return m ? m[1].trim() : null;
-}
-function parseDateStr(s){
-  if(!s) return null;
-  const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/);
-  if(!m) return null;
-  const [,d,mo,y,h,mi,se]=m;
-  return new Date(+y,+mo-1,+d,+h,+mi,+se);
-}
 function sortDays(a,b){
   const [d1,m1,y1]=a.split('/'); const [d2,m2,y2]=b.split('/');
   return new Date(+y1,+m1-1,+d1) - new Date(+y2,+m2-1,+d2);
-}
-
-// ═══════════════════════════════════════════════
-// WORKBOOK PARSER
-// ═══════════════════════════════════════════════
-function parseWorkbook(rows){
-  const records=[], meta={empresa:null,filtros:null,totalRelatorio:null};
-  let cur=null, prods=[];
-  const flush=()=>{ if(cur){ cur.products=prods; records.push(cur); cur=null; prods=[]; }};
-
-  for(const row of rows){
-    for(let j=0;j<row.length;j++){
-      const val=cs(row[j]); if(!val) continue;
-      let m;
-      if((m=matchLabel(val,'Empresa')))   { meta.empresa=m; continue; }
-      if((m=matchLabel(val,'Filtros')))   { meta.filtros=m; continue; }
-      // Grand total line
-      if(val.startsWith('Ventas Totales:')) { meta.totalRelatorio=parseNum(val.split(':')[1]); continue; }
-      if((m=matchLabel(val,'Vendedor'))){ flush(); cur={vendedor:m}; prods=[]; continue; }
-      if(!cur) continue;
-      if((m=matchLabel(val,'Código')))            cur.codigo=m;
-      if((m=matchLabel(val,'Fecha')))             cur.fechaStr=m;
-      if((m=matchLabel(val,'Cliente')))           cur.cliente=m;
-      if((m=matchLabel(val,'Cobro')))             cur.cobro=m;
-      if((m=matchLabel(val,'Facturado')))         cur.facturado=m;
-      if((m=matchLabel(val,'Total Venta')))       cur.totalVenta=parseNum(m);
-      if((m=matchLabel(val,'Total Líquido')))     cur.totalLiquido=parseNum(m);
-      if((m=matchLabel(val,'Descuento Vendedor')))cur.descVendedor=parseNum(m);
-      if((m=matchLabel(val,'Descuento Caja')))    cur.descCaja=parseNum(m);
-      if((m=matchLabel(val,'No Cobrado')))        cur.noCobrado=parseNum(m);
-    }
-    // Product line: col2=name, col9=qty, col13=unit price, col18=line total, col24=discount
-    if(cur){
-      const p2=cs(row[2]), p9=row[9];
-      if(p2 && p2!=='Producto' && p9!==null && p9!==undefined && !isNaN(parseFloat(p9))){
-        const unitPrice = parseNum(row[13]);
-        const lineTotal = parseNum(row[18]);
-        const lineDisc  = parseNum(row[24]);
-        prods.push({ produto:p2, qtd:parseFloat(p9), unitPrice:unitPrice??0, total:lineTotal??0, desconto:lineDisc??0 });
-      }
-    }
-  }
-  flush();
-  return {records, meta};
-}
-
-function buildTransactions(records, source){
-  const out=[];
-  for(const r of records){
-    if(!r.fechaStr || r.totalVenta==null) continue;
-    const fecha=parseDateStr(r.fechaStr); if(!fecha) continue;
-    const dayKey=r.fechaStr.split(' ')[0];
-    const liquido = r.totalLiquido ?? r.totalVenta;
-    const descTotal = (r.descVendedor??0) + (r.descCaja??0);
-    out.push({
-      id: (r.vendedor||'')+'|'+(r.codigo||'')+'|'+r.fechaStr,
-      vendedor: r.vendedor||'N/D',
-      codigo:   r.codigo||'',
-      fecha, fechaStr:r.fechaStr, dayKey,
-      cliente:  r.cliente||'',
-      cobro:    r.cobro||'',
-      facturado:r.facturado||'',
-      total:    r.totalVenta,
-      liquido,
-      desconto: descTotal,
-      noCobrado:r.noCobrado??0,
-      itens:    (r.products||[]).length,
-      products: r.products||[],
-      source
-    });
-  }
-  return out;
 }
 
 // ═══════════════════════════════════════════════
@@ -622,80 +577,17 @@ function getProductLines(data){
 }
 
 // ═══════════════════════════════════════════════
-// PERSISTENCE & BACKUP
-// ═══════════════════════════════════════════════
-// persist/restore → Supabase (stubs mantidos para compatibilidade de chamadas)
-function persist(){ /* no-op: dados salvos via saveToSupabase() */ }
-function restore(){ /* no-op: dados carregados via loadFromSupabase() */ }
-function downloadBackup(){
-  if(!allTx.length){ toast('Nenhum dado para exportar.',true); return; }
-  const payload={ version:2, exportedAt:new Date().toISOString(), records:allTx.map(t=>({...t,fecha:t.fecha.toISOString()})) };
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='backup_vendas_'+new Date().toISOString().slice(0,10)+'.json';
-  a.click(); toast('Backup baixado com sucesso!');
-}
-function restoreFromFile(file){
-  const fr=new FileReader();
-  fr.onload=e=>{
-    try{
-      const obj=JSON.parse(e.target.result);
-      const records=(obj.records||obj);
-      if(!Array.isArray(records)) throw new Error('Formato inválido');
-      const imported=records.map(t=>({...t, fecha:new Date(t.fecha)}));
-      const ids=new Set(allTx.map(t=>t.id));
-      allTx=allTx.concat(imported.filter(t=>!ids.has(t.id)));
-      saveToSupabase(allTx); resetFilters(); render();
-      toast('Backup restaurado! '+allTx.length+' vendas carregadas.');
-    }catch(err){ toast('Erro ao restaurar backup: '+err.message, true); }
-  };
-  fr.readAsText(file);
-}
-
-// ═══════════════════════════════════════════════
-// FILE LOAD
-// ═══════════════════════════════════════════════
-function loadFile(file){
-  const fr=new FileReader();
-  fr.onload=e=>{
-    try{
-      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
-      const sheet=wb.Sheets[wb.SheetNames[0]];
-      const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
-      const {records,meta}=parseWorkbook(rows);
-      const tx=buildTransactions(records,file.name);
-      if(!tx.length){ toast('Nenhuma venda encontrada. Verifique o modelo do arquivo.',true); return; }
-
-      const ids=new Set(allTx.map(t=>t.id));
-      const fresh=tx.filter(t=>!ids.has(t.id));
-      allTx=allTx.concat(fresh);
-      toast(fresh.length+' nova(s) venda(s) adicionadas. Total acumulado: '+allTx.length);
-
-      window.__meta=meta;
-      // Validate against report total
-      if(meta.totalRelatorio!=null){
-        const sum=tx.reduce((s,t)=>s+t.total,0);
-        const diff=Math.abs(sum-meta.totalRelatorio);
-        if(diff>0.5) toast('⚠ Total calculado ('+fmtM(sum)+') difere do relatório ('+fmtM(meta.totalRelatorio)+')',true);
-        else toast('✓ Conferido: total bate com o relatório ('+fmtM(meta.totalRelatorio)+')');
-      }
-
-      saveToSupabase(allTx);
-      resetFilters();
-      render();
-    }catch(err){ console.error(err); toast('Erro ao processar arquivo: '+err.message, true); }
-  };
-  fr.readAsArrayBuffer(file);
-}
-
-// ═══════════════════════════════════════════════
 // FILTERS & GETFILTERED
 // ═══════════════════════════════════════════════
 function resetFilters(){
-  filters={ months:new Set(), vendors:new Set(), vendorClick:null, dayClick:null };
+  filters={ months:new Set(), vendors:new Set(), de:'', ate:'', vendorClick:null, dayClick:null };
 }
+// dd/mm/aaaa → aaaa-mm-dd, que é o formato dos campos de data e compara em ordem
+function isoDay(dayKey){ const [d,m,y]=dayKey.split('/'); return y+'-'+m+'-'+d; }
+function noPeriodo(dayKey,f){ const d=isoDay(dayKey); return (!f.de||d>=f.de)&&(!f.ate||d<=f.ate); }
 function getFiltered(){
   return allTx.filter(t=>{
+    if(!noPeriodo(t.dayKey,filters)) return false;
     if(filters.months.size>0 && !filters.months.has(monthKey(t.dayKey))) return false;
     if(filters.vendors.size>0 && !filters.vendors.has(t.vendedor)) return false;
     if(filters.vendorClick && t.vendedor!==filters.vendorClick) return false;
@@ -732,9 +624,7 @@ function render(){
   document.getElementById('dashboard').style.display=has?'block':'none';
   if(!has) return;
 
-  const meta=window.__meta||{};
-  document.getElementById('subtitle').textContent=
-    (meta.empresa?'Empresa: '+meta.empresa+' · ':'')+allTx.length+' vendas carregadas'+(meta.filtros?' · '+meta.filtros:'');
+  document.getElementById('subtitle').textContent=fmtN(allTx.length)+' vendas · direto do PDV · última em '+allTx.reduce((u,t)=>t.fecha>u.fecha?t:u).fechaStr.slice(0,16);
 
   renderMonthChips();
   renderVendorChips();
@@ -743,6 +633,7 @@ function render(){
 
 function renderAll(data){
   renderKPIs(data);
+  renderMetas();
   renderVendorChart(data);
   renderDayChart(data);
   renderGanttVendor(data);
@@ -758,18 +649,35 @@ function renderAll(data){
 // ═══════════════════════════════════════════════
 // CHIPS
 // ═══════════════════════════════════════════════
-function renderMonthChips(){
-  const months=[...new Set(allTx.map(t=>monthKey(t.dayKey)))].sort(sortMonthKey);
-  const box=document.getElementById('monthFilters');
+// Botões de mês + campos de data. Mês e datas se excluem: escolher um limpa o outro.
+function renderPeriodo(boxId, prefixo, lista, f, atualizar){
+  const months=[...new Set(lista.map(t=>monthKey(t.dayKey)))].sort(sortMonthKey);
+  const box=document.getElementById(boxId);
   box.innerHTML='<span class="filter-label">Mês:</span>';
-  months.forEach(mk=>{
-    const c=chip(monthLabel(mk), filters.months.has(mk), ()=>{
-      if(filters.months.has(mk)) filters.months.delete(mk); else filters.months.add(mk);
-      filters.vendorClick=null; filters.dayClick=null;
-      renderAll(getFiltered());
-    });
-    box.appendChild(c);
+  const add=(txt,ativo,fn)=>{ const c=chip(txt,ativo,fn); c.classList.add('mes'); box.appendChild(c); };
+  add('Todos', !f.months.size&&!f.de&&!f.ate, ()=>{ f.months.clear(); f.de=f.ate=''; atualizar(); });
+  months.forEach(mk=>add(monthLabel(mk), f.months.has(mk), ()=>{
+    if(f.months.has(mk)) f.months.delete(mk); else f.months.add(mk);
+    f.de=f.ate=''; atualizar();
+  }));
+  const de=document.getElementById(prefixo+'De'), ate=document.getElementById(prefixo+'Ate');
+  const limpar=document.getElementById(prefixo+'LimparDatas');
+  [[de,'de'],[ate,'ate']].forEach(([el,k])=>{
+    if(el.value!==f[k]) el.value=f[k];
+    el.classList.toggle('on',!!f[k]);
+    // enquanto o ano está sendo digitado o valor vem como 0002-..., então espera ficar completo
+    el.onchange=()=>{
+      if(el.value&&el.value<'2000') return;
+      f[k]=el.value; f.months.clear();
+      if(f.de&&f.ate&&f.de>f.ate) [f.de,f.ate]=[f.ate,f.de];
+      atualizar();
+    };
   });
+  limpar.style.display=f.de||f.ate?'':'none';
+  limpar.onclick=()=>{ f.de=f.ate=''; atualizar(); };
+}
+function renderMonthChips(){
+  renderPeriodo('monthFilters','f',allTx,filters,()=>{ filters.vendorClick=null; filters.dayClick=null; render(); });
 }
 function renderVendorChips(){
   const vendors=[...new Set(allTx.map(t=>t.vendedor))].sort();
@@ -782,13 +690,14 @@ function renderVendorChips(){
     const c=chip(v, filters.vendors.has(v), ()=>{
       if(filters.vendors.has(v)) filters.vendors.delete(v); else filters.vendors.add(v);
       filters.vendorClick=null; filters.dayClick=null;
-      renderAll(getFiltered());
+      render();
     });
     box.appendChild(c);
   });
 }
 function chip(label, active, onclick){
-  const d=document.createElement('div');
+  const d=document.createElement('button');
+  d.type='button'; d.setAttribute('aria-pressed',!!active);
   d.className='chip'+(active?' active':'');
   d.textContent=label; d.onclick=onclick;
   return d;
@@ -816,6 +725,51 @@ function renderKPIs(data){
     const fmt=d=>d.toLocaleDateString('pt-BR');
     document.getElementById('kpiPeriod').textContent=fmt(ds[0])+' a '+fmt(ds[ds.length-1]);
   } else document.getElementById('kpiPeriod').textContent='-';
+}
+
+// ═══════════════════════════════════════════════
+// METAS MÓVEIS
+// valor por dia = (meta − vendido no mês antes do dia) ÷ dias que restam, contando o próprio dia
+// ═══════════════════════════════════════════════
+function hojeKey(){ return new Date().toLocaleDateString('pt-BR',{timeZone:FUSO,day:'2-digit',month:'2-digit',year:'numeric'}); }
+function diasNoMes(mk){ const [m,y]=mk.split('/'); return new Date(+y,+m,0).getDate(); }
+// Sempre a loja inteira: a meta não muda com o filtro de vendedor
+function vendasPorDia(){ const m=new Map(); allTx.forEach(t=>m.set(t.dayKey,(m.get(t.dayKey)||0)+t.total)); return m; }
+function vendidoAntes(porDia, dayKey){
+  const [d,m,y]=dayKey.split('/'); let s=0;
+  for(let i=1;i<+d;i++) s+=porDia.get(String(i).padStart(2,'0')+'/'+m+'/'+y)||0;
+  return s;
+}
+function metaDoDia(meta, porDia, dayKey){
+  const restam=diasNoMes(monthKey(dayKey))-(+dayKey.slice(0,2))+1;
+  return Math.max(0,meta-vendidoAntes(porDia,dayKey))/restam;
+}
+function renderMetas(){
+  const hoje=hojeKey(), mesAtual=monthKey(hoje);
+  let mk=mesAtual;
+  if(filters.months.size===1) mk=[...filters.months][0];
+  else if(filters.de&&filters.ate&&filters.de.slice(0,7)===filters.ate.slice(0,7)) mk=filters.de.slice(5,7)+'/'+filters.de.slice(0,4);
+  const porDia=vendasPorDia();
+  let vendido=0; porDia.forEach((v,k)=>{ if(monthKey(k)===mk) vendido+=v; });
+  const aberto=mk===mesAtual, vendidoHoje=porDia.get(hoje)||0;
+  const restam=diasNoMes(mk)-(+hoje.slice(0,2))+1;
+  document.getElementById('metas').innerHTML=METAS.map(m=>{
+    const pct=Math.min(100,vendido/m.valor*100);
+    let valor, conta;
+    if(vendido>=m.valor){
+      valor='Meta batida'; conta='Vendido '+fmtM(vendido)+', '+fmtM(vendido-m.valor)+' acima da meta';
+    }else if(sortMonthKey(mk,mesAtual)<0){
+      valor='Não batida'; conta='Mês encerrado com '+fmtM(vendido)+'. Faltaram '+fmtM(m.valor-vendido);
+    }else if(aberto){
+      const antes=vendido-vendidoHoje;
+      valor=fmtM(metaDoDia(m.valor,porDia,hoje))+' <small>por dia</small>';
+      conta='('+fmtM(m.valor)+' − '+fmtM(antes)+' vendidos até ontem) ÷ '+restam+(restam>1?' dias restantes, contando hoje':' dia restante, hoje')+
+        '<br>Vendido hoje: '+fmtM(vendidoHoje)+' · Faltam no mês: '+fmtM(m.valor-vendido);
+    }else{ valor=fmtM(m.valor/diasNoMes(mk))+' <small>por dia</small>'; conta='Mês ainda não começou'; }
+    return `<div class="meta" style="--mc:${m.cor}"><div class="label">Meta ${m.nome} · ${monthLabel(mk)}</div>
+      <div class="value">${valor}</div><div class="conta">${conta}</div>
+      <div class="barra" title="${pct.toFixed(0)}% da meta"><i style="width:${pct}%"></i></div></div>`;
+  }).join('');
 }
 
 // ═══════════════════════════════════════════════
@@ -851,8 +805,7 @@ function renderDayChart(data){
   const values=e.map(x=>x[1]);
 
   // Mês anterior: busca em TODAS as transações (ignora filtros)
-  const prevMap=new Map();
-  allTx.forEach(t=>prevMap.set(t.dayKey,(prevMap.get(t.dayKey)||0)+t.total));
+  const prevMap=vendasPorDia();
   const prevValues=labels.map(dayKey=>{
     const [dd,mm,yyyy]=dayKey.split('/');
     let pMM=+mm-1, pYYYY=+yyyy;
@@ -861,20 +814,13 @@ function renderDayChart(data){
     const v=prevMap.get(pk); return v!=null?v:null;
   });
 
-  // Metas diárias com base nos dias do mês exibido
-  let dim=30;
-  if(labels.length){const[,mm,yyyy]=labels[0].split('/');dim=new Date(+yyyy,+mm,0).getDate();}
-  const t50=50000/dim, t100=100000/dim;
-  const flat=v=>labels.map(()=>v);
-
   if(charts['day']) charts['day'].destroy();
   charts['day']=new Chart(document.getElementById('chartDay'),{
     type:'bar',
     data:{labels,datasets:[
       {type:'bar', label:'Vendas (atual)', data:values, backgroundColor:'#34d399', borderRadius:6, order:3},
       {type:'line',label:'Mês anterior',  data:prevValues, borderColor:'#f3766b', backgroundColor:'transparent', pointBackgroundColor:'#f3766b', pointRadius:3, borderWidth:2, tension:.2, spanGaps:false, order:1},
-      {type:'line',label:'Meta R$50k/mês', data:flat(t50),  borderColor:'#34d399', backgroundColor:'transparent', pointRadius:0, borderWidth:2, borderDash:[7,4], order:0},
-      {type:'line',label:'Meta R$100k/mês',data:flat(t100), borderColor:'#5b8def', backgroundColor:'transparent', pointRadius:0, borderWidth:2, borderDash:[7,4], order:0}
+      ...METAS.map(m=>({type:'line',label:'Meta '+m.nome+' (por dia)', data:labels.map(d=>metaDoDia(m.valor,prevMap,d)), borderColor:m.cor, backgroundColor:'transparent', pointRadius:0, borderWidth:2, borderDash:[7,4], order:0}))
     ]},
     options:{
       responsive:true,
@@ -1061,7 +1007,7 @@ function renderPecasCat(data){
   charts.pecasDonut=new Chart(document.getElementById('chartPecasDonut'),{
     type:'doughnut',
     data:{ labels:CATEGORIAS, datasets:[{ data:CATEGORIAS.map(c=>catQ[c]||0), backgroundColor:CAT_COLORS, borderWidth:2, borderColor:'#161d2e' }] },
-    options:{ responsive:true, plugins:{ legend:{ position:'right', labels:{color:'#9aa6c1',font:{size:12}} }, tooltip:{ callbacks:{ label:c=>c.label+': '+c.raw+' un. ('+(total?((c.raw/total)*100).toFixed(1):0)+'%)' } } } }
+    options:{ responsive:true, plugins:{ legend:{ position:innerWidth<600?'bottom':'right', labels:{color:'#9aa6c1',font:{size:12}} }, tooltip:{ callbacks:{ label:c=>c.label+': '+c.raw+' un. ('+(total?((c.raw/total)*100).toFixed(1):0)+'%)' } } } }
   });
 }
 
@@ -1134,15 +1080,6 @@ function renderTxTable(data){
     tbody.appendChild(tr); tbody.appendChild(dtr);
   });
 
-  // Validate report total
-  const meta=window.__meta||{};
-  const note=document.getElementById('checkNote');
-  if(meta.totalRelatorio!=null && !filters.months.size && !filters.vendors.size && !filters.vendorClick && !filters.dayClick){
-    const diff=Math.abs(totalBruto-meta.totalRelatorio);
-    note.innerHTML=diff<0.5?'✓ Total confere com o relatório ('+fmtM(meta.totalRelatorio)+')'
-      :'⚠ Total calculado ('+fmtM(totalBruto)+') difere do relatório ('+fmtM(meta.totalRelatorio)+')';
-    note.style.color=diff<0.5?'var(--accent2)':'var(--warn)';
-  } else note.textContent='';
 }
 
 // ═══════════════════════════════════════════════
@@ -1153,7 +1090,7 @@ function setVendorDisplay(cell, txId, vendedor){
   const name=document.createElement('span'); name.className='ename'; name.textContent=vendedor;
   const icon=document.createElement('span'); icon.className='eicon'; icon.textContent='✏'; icon.title='Editar vendedor (clique)';
   icon.onclick=(e)=>{ e.stopPropagation(); startEditVendor(cell, txId, vendedor); };
-  cell.appendChild(name); cell.appendChild(icon);
+  cell.appendChild(name); if(userRole==='admin') cell.appendChild(icon);
 }
 
 function startEditVendor(cell, txId, current){
@@ -1186,19 +1123,19 @@ function startEditVendor(cell, txId, current){
   setTimeout(()=>{ inp.focus(); inp.select(); }, 0);
 }
 
-function saveEditVendor(txId, newVendedor){
+async function saveEditVendor(txId, newVendedor){
   const tx=allTx.find(t=>t.id===txId);
   if(!tx){ toast('Venda não encontrada.',true); return; }
   const old=tx.vendedor;
+  newVendedor=limpa(newVendedor);
   if(old===newVendedor){ render(); return; }
-  tx.vendedor=newVendedor;
-  saveToSupabase(allTx);
-  // Clear vendor click filter if it was pointing to the old name and nothing else uses it
-  if(filters.vendorClick===old && !allTx.some(t=>t.id!==txId && t.vendedor===old)){
-    filters.vendorClick=null;
-  }
+  const {data,error}=await sb.from('transactions').update({vendedor:newVendedor}).eq('id',txId).select('id');
+  if(error||!data.length){ toast('Erro ao salvar: '+(error?error.message:'sem permissão'),true); return; }
+  // o recarregamento automático pode ter trocado o objeto durante o salvamento
+  const atual=allTx.find(t=>t.id===txId); if(atual) atual.vendedor=newVendedor;
+  if(filters.vendorClick===old && !allTx.some(t=>t.vendedor===old)) filters.vendorClick=null;
   toast('✓ Vendedor atualizado: '+old+' → '+newVendedor);
-  render(); // full re-render: chips, charts, KPIs, table all reflect change
+  render();
 }
 
 // ═══════════════════════════════════════════════
@@ -1218,20 +1155,13 @@ document.querySelectorAll('#txTable thead th').forEach(th=>{
 // ═══════════════════════════════════════════════
 // BUTTON HANDLERS
 // ═══════════════════════════════════════════════
-document.getElementById('fileInput').addEventListener('change',e=>{ if(e.target.files[0]) loadFile(e.target.files[0]); e.target.value=''; });
-document.getElementById('restoreInput').addEventListener('change',e=>{ if(e.target.files[0]) restoreFromFile(e.target.files[0]); e.target.value=''; });
-
-const dz=document.getElementById('dropzone');
-['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
-dz.addEventListener('drop',e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
-
-document.getElementById('backupBtn').onclick=downloadBackup;
 document.getElementById('resetFilters').onclick=()=>{ resetFilters(); render(); };
-document.getElementById('clearBtn').onclick=()=>{
-  if(!confirm('Remover TODOS os dados do painel? Esta ação não pode ser desfeita.')) return;
-  allTx=[]; resetFilters(); render(); toast('Dados apagados.'); if(userRole==='admin'){ sb.from('transactions').delete().neq('id','__none__').then(()=>{}); }
+const cardPeriodo=document.getElementById('kpiPeriodCard');
+cardPeriodo.onclick=()=>{
+  const el=document.getElementById('fDe'); el.scrollIntoView({block:'center',behavior:'smooth'}); el.focus({preventScroll:true});
+  try{ el.showPicker(); }catch(e){ /* navegador sem suporte: o campo já está em foco */ }
 };
+cardPeriodo.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cardPeriodo.onclick(); } };
 
 // ═══════════════════════════════════════════════
 // SUPABASE CLIENT
@@ -1239,66 +1169,118 @@ document.getElementById('clearBtn').onclick=()=>{
 const sb = supabase.createClient('https://rvenefxspnfodmtfqbse.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ2ZW5lZnhzcG5mb2RtdGZxYnNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwOTM2MDgsImV4cCI6MjEwMTY2OTYwOH0.09MvlNjCtW6qIlVmfozb_jlKRu7ZaeyOq2PObhWEQb4');
 let userRole = null;
 
-// ── Supabase: salvar transações
-async function saveToSupabase(txList){
-  if(userRole!=='admin') return;
-  const rows = txList.map(t=>({
-    id:t.id, vendedor:t.vendedor, codigo:t.codigo||'',
-    fecha:t.fecha.toISOString(), fecha_str:t.fechaStr||'', day_key:t.dayKey,
-    cliente:t.cliente||'', cobro:t.cobro||'', facturado:t.facturado||'',
-    total:t.total, liquido:t.liquido??t.total, desconto:t.desconto||0,
-    no_cobrado:t.noCobrado||0, itens:t.itens||0, source:t.source||''
-  }));
-  const {error:e1} = await sb.from('transactions').upsert(rows,{onConflict:'id'});
-  if(e1){ toast('Erro ao salvar: '+e1.message,true); return; }
-  const ids = txList.map(t=>t.id);
-  await sb.from('transaction_items').delete().in('transaction_id', ids);
-  const items = txList.flatMap(t=>(t.products||[]).map(p=>{
-    return {transaction_id:t.id, produto:p.produto||'', qtd:p.qtd||1,
-            unit_price:p.unitPrice||0, total:p.total||0, desconto:p.desconto||0};
-  }));
-  if(items.length) await sb.from('transaction_items').insert(items);
+let currentUserId = null;
+
+// Textos vindos do PDV nunca viram HTML
+function limpa(s){ return String(s??'').replace(/[<>"]/g,''); }
+// A API devolve no máximo 1000 linhas por consulta: buscar em páginas até acabar
+async function fetchAll(build){
+  const out=[], N=500;
+  for(let i=0;;i+=N){
+    const {data,error}=await build().range(i,i+N-1);
+    if(error) throw error;
+    out.push(...data);
+    if(data.length<N) return out;
+  }
 }
 
-// ── Supabase: carregar transações
-async function loadFromSupabase(){
-  const {data,error} = await sb.from('transactions')
-    .select('*, transaction_items(*)')
-    .order('fecha',{ascending:false});
-  if(error){ toast('Erro ao carregar: '+error.message,true); return; }
-  allTx=(data||[]).map(t=>{
+// Vendas de transactions; itens de pos_venda_item, porque transaction_items tem
+// linhas repetidas por antigas importações de planilha. desde = só as vendas a partir da data.
+async function buscarVendas(desde){
+  const admin=userRole==='admin';
+  const colItens='nr_item,ds_produto,quantidade,vl_preco_venda,vl_total,vl_desconto,bo_devolvido'+(admin?',vl_custo_unit,vl_custo_total,vl_lucro':'');
+  const [tx,pos]=await Promise.all([
+    fetchAll(()=>{ let q=sb.from('transactions').select('*'); if(desde) q=q.gte('fecha',desde); return q.order('fecha',{ascending:false}).order('id'); }),
+    fetchAll(()=>{ let q=sb.from('pos_venda').select('id_venda,cd_venda,dt_venda,vl_total,vl_desconto,vl_devolucao,pos_venda_item('+colItens+')').eq('bo_cancelado',false);
+      if(desde) q=q.gte('dt_venda',desde); return q.order('dt_venda',{ascending:false}).order('id_venda'); })
+  ]);
+  const chave=(cod,dt)=>cod+'|'+new Date(dt).getTime();
+  const posMap=new Map(pos.map(p=>[chave(p.cd_venda,p.dt_venda),p]));
+  const vendas=[...new Map(tx.map(t=>[t.id,t])).values()].map(t=>{
+    const p=posMap.get(chave(t.codigo,t.fecha));
+    const itens=(p?.pos_venda_item||[]).sort((a,b)=>a.nr_item-b.nr_item);
     return {
-      id:t.id, vendedor:t.vendedor, codigo:t.codigo,
+      id:t.id, vendedor:limpa(t.vendedor), codigo:t.codigo,
       fecha:new Date(t.fecha), fechaStr:t.fecha_str, dayKey:t.day_key,
-      cliente:t.cliente||'', cobro:t.cobro||'', facturado:t.facturado||'',
+      cliente:limpa(t.cliente), cobro:limpa(t.cobro), facturado:t.facturado||'',
       total:+t.total, liquido:+(t.liquido??t.total), desconto:+(t.desconto||0),
       noCobrado:+(t.no_cobrado||0), itens:+(t.itens||0),
-      products:(t.transaction_items||[]).map(i=>{
-        return {produto:i.produto, qtd:+i.qtd, unitPrice:+i.unit_price, total:+i.total, desconto:+i.desconto};
-      }),
-      source:t.source
+      products:itens.map(i=>({produto:limpa(i.ds_produto), qtd:+i.quantidade, unitPrice:+i.vl_preco_venda, total:+i.vl_total, desconto:+i.vl_desconto})),
+      source:t.source, pos:p, posItens:itens
     };
   });
-  if(allTx.length) toast('✓ '+allTx.length+' vendas carregadas do servidor.');
+  const lucro=!admin?[]:vendas.filter(t=>t.pos).map(t=>{
+    const p=t.pos, validos=t.posItens.filter(i=>!i.bo_devolvido);
+    const custo=validos.reduce((s,i)=>s+ +i.vl_custo_total,0);
+    const [d,m,y]=t.dayKey.split('/');
+    return {
+      id:t.id, codigo:t.codigo, fecha:new Date(+y,+m-1,+d), fechaStr:t.dayKey, dayKey:t.dayKey, cliente:t.cliente,
+      totalVenta:+p.vl_total, totalCosto:custo, gananciaNeta:+p.vl_total-custo,
+      descCaja:+p.vl_desconto, descVendedor:0, devolucion:+p.vl_devolucao,
+      gananciaLiquida:+p.vl_total-p.vl_desconto-p.vl_devolucao-custo,
+      itens:validos.map(i=>({nome:limpa(i.ds_produto), qty:+i.quantidade, costo:+i.vl_custo_unit, precioVenta:+i.vl_preco_venda,
+        totalVenta:+i.vl_total, descuento:+i.vl_desconto, ganancia:+i.vl_lucro, cat:getCategoria(i.ds_produto),
+        margin:+i.vl_total>0?i.vl_lucro/i.vl_total*100:0}))
+    };
+  });
+  vendas.forEach(t=>{ delete t.pos; delete t.posItens; });
+  return {vendas,lucro};
 }
+async function loadFromSupabase(){
+  try{
+    const r=await buscarVendas();
+    allTx=r.vendas; allLucro=r.lucro;
+    if(allTx.length) toast('✓ '+fmtN(allTx.length)+' vendas carregadas.');
+  }catch(error){ toast('Erro ao carregar: '+error.message,true); }
+}
+// Atualização automática: busca só os últimos 3 dias e troca esse trecho, sem mexer nos filtros
+let atualizando=false;
+async function atualizarRecentes(){
+  if(!currentUserId||atualizando||document.hidden||document.querySelector('.ewrap')) return;
+  const ativo=document.activeElement; if(ativo&&ativo.type==='date') return;
+  atualizando=true;
+  const usuario=currentUserId;
+  try{
+    if(!allTx.length) await loadFromSupabase();
+    else{
+      const corte=new Date(Date.now()-3*864e5);
+      const r=await buscarVendas(corte.toISOString());
+      if(usuario!==currentUserId) return;
+      const antigos=new Set(allTx.filter(t=>t.fecha<corte).map(t=>t.id)), novos=new Set(r.vendas.map(t=>t.id));
+      const fica=t=>antigos.has(t.id)&&!novos.has(t.id);
+      const assinatura=l=>l.map(t=>[t.id,t.vendedor,t.total,t.liquido,t.itens].join()).sort().join('|');
+      if(assinatura(allTx.filter(t=>!fica(t)))===assinatura(r.vendas)) return;
+      allTx=r.vendas.concat(allTx.filter(fica));
+      allLucro=r.lucro.concat(allLucro.filter(fica));
+    }
+    render(); renderLucro();
+  }catch(e){ console.warn('Atualização automática falhou',e); }
+  finally{ atualizando=false; }
+}
+setInterval(atualizarRecentes,120000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) atualizarRecentes(); });
 
 // ── Auth helpers
 function showLogin(){ document.getElementById('loginScreen').style.display='flex'; document.getElementById('appContent').style.display='none'; }
 function hideLogin(){ document.getElementById('loginScreen').style.display='none'; document.getElementById('appContent').style.display='block'; }
 
 async function onLogin(user){
-  const {data} = await sb.from('user_roles').select('role').eq('user_id',user.id).single();
+  if(currentUserId===user.id) return;
+  currentUserId = user.id;
+  const {data} = await sb.from('user_roles').select('role').eq('user_id',user.id).maybeSingle();
   userRole = data?.role||'viewer';
   document.getElementById('uEmail').textContent = user.email;
   document.getElementById('uBadge').innerHTML = userRole==='admin'?'<span class="abadge">ADMIN</span>':'<span class="vbadge">SÓCIO</span>';
   document.getElementById('userBar').style.display = 'flex';
-  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=userRole==='admin'?'':'none');
+  // Custo e lucro só para o administrador
+  document.getElementById('tabBtnLucro').style.display=userRole==='admin'?'':'none';
+  switchTab('vendas');
   hideLogin();
   await loadFromSupabase();
-  resetFilters(); render();
+  resetFilters(); resetLucroFilters(); render(); renderLucro();
 }
 
-function onLogout(){ allTx=[]; userRole=null; document.getElementById('userBar').style.display='none'; showLogin(); }
+function onLogout(){ allTx=[]; allLucro=[]; userRole=null; currentUserId=null; render(); renderLucro(); document.getElementById('userBar').style.display='none'; showLogin(); }
 
 // ── Login button
 document.getElementById('loginBtn').addEventListener('click', async()=>{
@@ -1323,9 +1305,9 @@ document.getElementById('logoutBtn').addEventListener('click', async()=>{ await 
   const {data:{session}} = await sb.auth.getSession();
   if(session) await onLogin(session.user);
   else showLogin();
-  sb.auth.onAuthStateChange(async(event,session)=>{
-    if(event==='SIGNED_IN'&&session) await onLogin(session.user);
-    else if(event==='SIGNED_OUT') onLogout();
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_IN'&&session) setTimeout(()=>onLogin(session.user),0);
+    else if(event==='SIGNED_OUT'&&currentUserId) onLogout();
   });
 })();
 
@@ -1346,147 +1328,16 @@ document.getElementById('tabBtnLucro').onclick  = ()=>switchTab('lucro');
 // LUCRO STATE
 // ═══════════════════════════════════════════════
 let allLucro = [];
-let lucroFilters = { months: new Set() };
+let lucroFilters = { months: new Set(), de:'', ate:'' };
+function resetLucroFilters(){ lucroFilters={ months:new Set(), de:'', ate:'' }; }
 let lcharts = {};
-const RESULT_STORAGE_KEY = 'painel_resultado_vendas_v1';
-
-function persistResultado(){
-  try{
-    localStorage.setItem(RESULT_STORAGE_KEY, JSON.stringify(
-      allLucro.map(r=>({...r, fecha:r.fecha.toISOString()}))
-    ));
-  }catch(e){
-    console.warn('Espaço local insuficiente para armazenar os resultados',e);
-    toast('Não foi possível armazenar todos os resultados neste navegador.',true);
-  }
-}
-
-function restoreResultado(){
-  try{
-    const raw=localStorage.getItem(RESULT_STORAGE_KEY);
-    if(!raw) return;
-    const parsed=JSON.parse(raw);
-    if(!Array.isArray(parsed)) return;
-    allLucro=parsed.map(r=>({...r,fecha:new Date(r.fecha)}));
-  }catch(e){ console.warn('Falha ao restaurar resultados anteriores',e); }
-}
-
-// ═══════════════════════════════════════════════
-// LUCRO PARSER
-// ═══════════════════════════════════════════════
-function pn2(s){
-  if(s===null||s===undefined) return null;
-  if(typeof s==='number') return isNaN(s)?null:s;
-  s=String(s).trim().replace(/\./g,'').replace(',','.');
-  const n=parseFloat(s); return isNaN(n)?null:n;
-}
-
-function parseLucroWorkbook(rows){
-  const records=[]; let cur=null; let inGrand=false;
-  for(const row of rows){
-    const c1=row[1]!=null?String(row[1]).trim():'';
-    const c2=row[2]!=null?String(row[2]).trim():'';
-    const c4=row[4]!=null?String(row[4]).trim():'';
-    const c6=row[6]!=null?String(row[6]).trim():'';
-    const c12=row[12]!=null?String(row[12]).trim():'';
-    const c19=row[19]!=null?String(row[19]).trim():'';
-    if(c12.startsWith('Total Ventas:')) inGrand=true;
-    if(inGrand) continue;
-    if(c2.startsWith('Código:')){
-      if(cur) records.push(cur);
-      const mC=c2.match(/Código:\s*(\d+)/);
-      const mF=c4.match(/Fecha:\s*([\d\/]+)/);
-      const mCl=c6.match(/Cliente:\s*(.+)/);
-      const mT=c19.match(/Total Venta:\s*([\d.,]+)/);
-      cur={
-        codigo:mC?mC[1]:'',
-        fechaStr:mF?mF[1]:'',
-        cliente:mCl?mCl[1].trim():'',
-        totalVenta:mT?pn2(mT[1]):0,
-        totalCosto:0,gananciaNeta:0,descCaja:0,descVendedor:0,devolucion:0,gananciaLiquida:0,
-        itens:[]
-      };
-    } else if(cur){
-      // Product line: c1=name, row[5]=qty, row[8]=costo, row[9]=precio, row[10]=total, row[15]=desc, row[16]=gan
-      if(c1 && !c1.startsWith('Empresa:') && !c1.startsWith('Usuário:') && !c1.startsWith('Filtros:') && !c1.startsWith('Ganancia') && row[8]!=null && row[9]!=null){
-        const qty=pn2(row[5]); const costo=pn2(row[8]); const precio=pn2(row[9]);
-        const total=pn2(row[10]); const desc=pn2(row[15]); const gan=pn2(row[16]);
-        if(qty!==null && costo!==null && precio!==null){
-          cur.itens.push({ nome:c1, qty:qty||1, costo:costo||0, precioVenta:precio||0, totalVenta:total||0, descuento:desc||0, ganancia:gan||0 });
-        }
-      }
-      let m;
-      if((m=c12.match(/^Total Costo:\s*([\d.,]+)/))) cur.totalCosto=pn2(m[1])||0;
-      if((m=c12.match(/^Ganancias Neta:\s*([\d.,]+)/))) cur.gananciaNeta=pn2(m[1])||0;
-      if((m=c12.match(/^Total Descuento Caja:\s*([\d.,]+)/))) cur.descCaja=pn2(m[1])||0;
-      if((m=c12.match(/^Total Descuento Vendedor:\s*([\d.,]+)/))) cur.descVendedor=pn2(m[1])||0;
-      if((m=c12.match(/^Total Devolución:\s*([\d.,]+)/))) cur.devolucion=pn2(m[1])||0;
-      if((m=c12.match(/^Ganancia Liquida:\s*([\d.,]+)/))) cur.gananciaLiquida=pn2(m[1])||0;
-    }
-  }
-  if(cur && !inGrand) records.push(cur);
-  return records;
-}
-
-function buildLucroData(records){
-  const out=[];
-  for(const r of records){
-    if(!r.fechaStr||!r.codigo) continue;
-    const mF=r.fechaStr.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    if(!mF) continue;
-    const [,dd,mm,yyyy]=mF;
-    const fecha=new Date(+yyyy,+mm-1,+dd);
-    const dayKey=dd+'/'+mm+'/'+yyyy;
-    const itens=(r.itens||[]).map(it=>({
-      ...it,
-      cat:getCategoria(it.nome),
-      margin:it.totalVenta>0?((it.ganancia/it.totalVenta)*100):0
-    }));
-    out.push({
-      id:r.codigo+'|'+dayKey,
-      codigo:r.codigo, fecha, fechaStr:r.fechaStr, dayKey,
-      cliente:r.cliente||'',
-      totalVenta:r.totalVenta||0,
-      totalCosto:r.totalCosto||0,
-      gananciaNeta:r.gananciaNeta||0,
-      descCaja:r.descCaja||0, descVendedor:r.descVendedor||0, devolucion:r.devolucion||0,
-      gananciaLiquida:r.gananciaLiquida||0,
-      itens
-    });
-  }
-  return out;
-}
-
-// ═══════════════════════════════════════════════
-// LUCRO FILE LOAD
-// ═══════════════════════════════════════════════
-function loadLucroFile(file){
-  const fr=new FileReader();
-  fr.onload=e=>{
-    try{
-      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
-      const sheet=wb.Sheets[wb.SheetNames[0]];
-      const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
-      const records=parseLucroWorkbook(rows);
-      const data=buildLucroData(records);
-      if(!data.length){ toast('Nenhum dado encontrado. Verifique o formato do arquivo.',true); return; }
-      const ids=new Set(allLucro.map(r=>r.id||(r.codigo+'|'+r.dayKey)));
-      const fresh=data.filter(r=>!ids.has(r.id));
-      allLucro=allLucro.concat(fresh);
-      lucroFilters={months:new Set()};
-      persistResultado();
-      toast(fresh.length+' novo(s) resultado(s) adicionados. Total acumulado: '+allLucro.length);
-      renderLucro();
-    }catch(err){ console.error(err); toast('Erro ao processar arquivo de resultado: '+err.message,true); }
-  };
-  fr.readAsArrayBuffer(file);
-}
 
 // ═══════════════════════════════════════════════
 // LUCRO FILTER & HELPERS
 // ═══════════════════════════════════════════════
 function getLucroFiltered(){
   return allLucro.filter(r=>{
+    if(!noPeriodo(r.dayKey,lucroFilters)) return false;
     if(lucroFilters.months.size>0 && !lucroFilters.months.has(monthKey(r.dayKey))) return false;
     return true;
   });
@@ -1505,7 +1356,7 @@ function renderLucro(){
   document.getElementById('lucroEmpty').style.display=has?'none':'block';
   document.getElementById('lucroDashboard').style.display=has?'block':'none';
   if(!has) return;
-  document.getElementById('lucroSubtitle').textContent=allLucro.length+' vendas · Período: '+lucroDateRange();
+  document.getElementById('lucroSubtitle').textContent=allLucro.length+' vendas · Período: '+lucroDateRange()+' · direto do PDV';
   renderLucroMonthChips();
   renderLucroAll(getLucroFiltered());
 }
@@ -1535,16 +1386,7 @@ function renderLucroAll(data){
 // LUCRO MONTH CHIPS
 // ═══════════════════════════════════════════════
 function renderLucroMonthChips(){
-  const months=[...new Set(allLucro.map(r=>monthKey(r.dayKey)))].sort(sortMonthKey);
-  const box=document.getElementById('lucroMonthFilters');
-  box.innerHTML='<span class="filter-label">Mês:</span>';
-  months.forEach(mk=>{
-    const c=chip(monthLabel(mk), lucroFilters.months.has(mk), ()=>{
-      if(lucroFilters.months.has(mk)) lucroFilters.months.delete(mk); else lucroFilters.months.add(mk);
-      renderLucroAll(getLucroFiltered());
-    });
-    box.appendChild(c);
-  });
+  renderPeriodo('lucroMonthFilters','l',allLucro,lucroFilters,renderLucro);
 }
 
 // ═══════════════════════════════════════════════
@@ -1616,7 +1458,7 @@ function renderLucroDonut(data){
       labels:['Custo','Descontos/Devol.','Resultado Líquido'],
       datasets:[{ data:[custo,descs,lucroLiq], backgroundColor:['#f3766b','#f4b740','#34d399'], borderWidth:2, borderColor:'#161d2e' }]
     },
-    options:{ responsive:true, plugins:{ legend:{ position:'right', labels:{color:'#9aa6c1',font:{size:12}} }, tooltip:{ callbacks:{ label:c=>c.label+': '+fmtM(c.raw)+(receita>0?' ('+((c.raw/receita)*100).toFixed(1)+'%)':'') } } } }
+    options:{ responsive:true, plugins:{ legend:{ position:innerWidth<600?'bottom':'right', labels:{color:'#9aa6c1',font:{size:12}} }, tooltip:{ callbacks:{ label:c=>c.label+': '+fmtM(c.raw)+(receita>0?' ('+((c.raw/receita)*100).toFixed(1)+'%)':'') } } } }
   });
   const margemLiq=receita>0?(lucroLiq/receita*100):0;
   document.getElementById('lucroHlComp').innerHTML=
@@ -1821,15 +1663,6 @@ function renderLucroTable(data){
   });
 }
 
-// ═══════════════════════════════════════════════
-// LUCRO FILE INPUT HANDLERS
-// ═══════════════════════════════════════════════
-document.getElementById('lucroFileInput').addEventListener('change',e=>{ if(e.target.files[0]) loadLucroFile(e.target.files[0]); e.target.value=''; });
-const ldz=document.getElementById('lucroDropzone');
-['dragover','dragenter'].forEach(ev=>ldz.addEventListener(ev,e=>{e.preventDefault();ldz.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=>ldz.addEventListener(ev,e=>{e.preventDefault();ldz.classList.remove('drag');}));
-ldz.addEventListener('drop',e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f) loadLucroFile(f); });
-restoreResultado();
 renderLucro();
 </script>
 </body>
