@@ -7,6 +7,7 @@
 <title>Painel Gerencial de Vendas</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<link rel="stylesheet" href="financeiro/estilo.css?v=1">
 <style>
 :root{
   --bg:#0f1420;--card:#161d2e;--card2:#1d2638;--accent:#5b8def;--accent2:#34d399;
@@ -234,7 +235,10 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 <div class="tab-nav">
   <button class="tab-btn active" id="tabBtnVendas">📊 Vendas</button>
   <button class="tab-btn" id="tabBtnLucro">💰 Resultado Líquido da Venda</button>
+  <button class="tab-btn" id="tabBtnFin" hidden>🏦 Financeiro</button>
 </div>
+
+<div id="financeiroSection" style="display:none"></div>
 
 <div id="vendasSection">
 <header>
@@ -507,6 +511,9 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
 
 </div><!-- end wrap -->
 
+<script src="financeiro/extrato.js?v=1"></script>
+<script src="financeiro/api.js?v=1"></script>
+<script src="financeiro/tela.js?v=1"></script>
 <script>
 'use strict';
 // ═══════════════════════════════════════════════
@@ -1273,11 +1280,14 @@ async function onLogin(user){
   document.getElementById('userBar').style.display = 'flex';
   switchTab('vendas');
   hideLogin();
+  Financeiro.entrar();
   await loadFromSupabase();
   resetFilters(); resetLucroFilters(); render(); renderLucro();
 }
 
-function onLogout(){ allTx=[]; allLucro=[]; userRole=null; currentUserId=null; render(); renderLucro(); document.getElementById('userBar').style.display='none'; showLogin(); }
+function onLogout(){ Financeiro.sair(); allTx=[]; allLucro=[]; userRole=null; currentUserId=null; render(); renderLucro(); document.getElementById('userBar').style.display='none'; showLogin(); }
+
+Financeiro.iniciar();
 
 // ── Login button
 document.getElementById('loginBtn').addEventListener('click', async()=>{
@@ -1311,15 +1321,15 @@ document.getElementById('logoutBtn').addEventListener('click', async()=>{ await 
 // ═══════════════════════════════════════════════
 // TAB SWITCHING
 // ═══════════════════════════════════════════════
+const ABAS = { vendas:['vendasSection','tabBtnVendas'], lucro:['lucroSection','tabBtnLucro'], financeiro:['financeiroSection','tabBtnFin'] };
 function switchTab(tab){
-  const isVendas = tab==='vendas';
-  document.getElementById('vendasSection').style.display = isVendas?'':'none';
-  document.getElementById('lucroSection').style.display  = isVendas?'none':'block';
-  document.getElementById('tabBtnVendas').classList.toggle('active', isVendas);
-  document.getElementById('tabBtnLucro').classList.toggle('active', !isVendas);
+  for(const [nome,[secao,botao]] of Object.entries(ABAS)){
+    document.getElementById(secao).style.display = nome===tab?'block':'none';
+    document.getElementById(botao).classList.toggle('active', nome===tab);
+  }
+  if(tab==='financeiro') Financeiro.abrir();
 }
-document.getElementById('tabBtnVendas').onclick = ()=>switchTab('vendas');
-document.getElementById('tabBtnLucro').onclick  = ()=>switchTab('lucro');
+for(const [nome,[,botao]] of Object.entries(ABAS)) document.getElementById(botao).onclick = ()=>switchTab(nome);
 
 // ═══════════════════════════════════════════════
 // LUCRO STATE
