@@ -17,6 +17,8 @@ Pré-requisito: Python 3 (servidor local) e Node 22 (testes).
 Testes: `node --test financeiro/testes/*.js`. O teste do banco (`supabase/testes/fin_nucleo.sql`) roda em um Postgres separado, nunca no real.
 
 ## Acesso ao Financeiro
+As vendas do PDV ficam em um controle à parte e só entram no saldo quando confirmadas em Vendas PDV.
+
 Só quem está em `public.fin_acesso` vê a aba; `pode_editar` libera lançamentos.
 
 Este repositório é público: não coloque aqui saldos, nomes, senhas nem extratos.

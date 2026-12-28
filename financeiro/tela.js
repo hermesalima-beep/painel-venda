@@ -64,7 +64,7 @@ window.Financeiro = (() => {
   function escolherLancamento() {
     if (!exigirAbertura()) return;
     folha('O que aconteceu?', `<div class="fin-escolha">
-      <button type="button" data-fin="novo" data-tipo="ENTRADA"><b class="ent">＋ Entrou dinheiro</b><span>Fora das vendas do PDV, que já entram sozinhas</span></button>
+      <button type="button" data-fin="novo" data-tipo="ENTRADA"><b class="ent">＋ Entrou dinheiro</b><span>Fora das vendas do PDV, que entram em Vendas PDV</span></button>
       <button type="button" data-fin="novo" data-tipo="SAIDA"><b class="sai">− Paguei algo</b><span>Fornecedor, aluguel, salário, conta de luz</span></button>
       <button type="button" data-fin="transferir"><b class="tra">⇄ Mudei de lugar</b><span>Entre contas e cofres, com ou sem câmbio</span></button>
       <button type="button" data-fin="novo" data-tipo="RETIRADA"><b class="ret">↗ Sócio retirou</b><span>Lucro ou gasto pessoal</span></button></div>`);
@@ -144,12 +144,12 @@ window.Financeiro = (() => {
     const linha = x => `<div class="fin-ret"><input type="date" data-r="data" value="${x.data || ''}" aria-label="Data"><input data-r="valor" inputmode="decimal" value="${x.valor_brl === undefined ? '' : escreverValor(x.valor_brl, 'BRL')}" placeholder="R$" aria-label="Valor em reais">
       <select data-r="socio" aria-label="Sócio">${opcoes(P.socios, x.socio_id)}</select><select data-r="conta" aria-label="Efeito no saldo">${opcoes(ativas(c => c.moeda === 'BRL').map(c => ({ id: c.id, nome: 'Desconta de ' + c.nome })), x.conta_id, 'Só histórico (já saiu antes)')}</select>
       <input data-r="descricao" value="${esc(x.descricao || '')}" placeholder="Descrição" maxlength="300" aria-label="Descrição"><button type="button" class="fin-x" data-fin="tirar-linha" aria-label="Remover">✕</button></div>`;
-    const f = folha('Saldo de abertura', `<p class="fin-nota">${r ? 'Já preenchi com os números da sua imagem. Confira e confirme.' : 'Confirmar de novo substitui a abertura anterior. Seus outros lançamentos ficam.'} Os saldos são os de <b>antes</b> das retiradas marcadas para descontar.</p>
-      <div class="fin-dupla">${campo('Data da abertura', `<input type="date" name="data" value="${data}" max="${P.hoje}">`)}${campo('Vendas do PDV entram a partir de', `<input type="date" name="pdv_desde" value="${r?.pdv_desde || P.config.pdv_desde}" max="${P.hoje}">`)}</div>
+    const f = folha('Saldo de abertura', `<p class="fin-nota">${r ? 'Já preenchi com os números da sua imagem. Confira e confirme.' : 'Confirmar de novo substitui a abertura anterior. Seus outros lançamentos ficam.'} Altere qualquer valor antes de confirmar. Os saldos são os de <b>antes</b> das retiradas marcadas para descontar.</p>
+      <div class="fin-dupla">${campo('Data da abertura', `<input type="date" name="data" value="${data}" max="${P.hoje}">`)}${campo('Controlar vendas do PDV desde', `<input type="date" name="pdv_desde" value="${r?.pdv_desde || P.config.pdv_desde}" max="${P.hoje}">`)}</div>
       <div class="fin-dupla">${campo('₲ por R$ 1', `<input name="pyg" inputmode="decimal" value="${pyg ? (+pyg).toLocaleString('pt-BR') : ''}">`)}${campo('R$ por US$ 1', `<input name="usd" inputmode="decimal" value="${usd ? escreverValor(usd, 'USD') : ''}">`)}</div>
       <h4>Saldos</h4><div class="fin-saldos">${ativas().map(c => campo(esc(c.nome), `<div class="fin-pre"><em>${SIMB[c.moeda]}</em>${campoValor('s' + c.id, c.moeda, saldoDe(c))}</div>`)).join('')}</div>
       <div class="fin-total"><span>Total antes</span><b data-ta></b><span>Total depois das retiradas</span><b data-td></b></div>
-      <h4>Retiradas de sócios até a abertura</h4><div data-rets>${rets.map(linha).join('')}</div>${botao('mais-linha', '+ Retirada')}`,
+      <details class="fin-mais"><summary>Retiradas de sócios até a abertura (${rets.length})</summary><div data-rets>${rets.map(linha).join('')}</div>${botao('mais-linha', '+ Retirada')}</details>`,
       { texto: 'Confirmar abertura', salvar: async v => {
         const pygN = numeroCotacao(v.pyg, 'PYG'), usdN = numeroCotacao(v.usd, 'USD');
         const saldos = ativas().map(c => { const valor = lerValor(v['s' + c.id], c.moeda); if (valor === null) throw new Error(`Informe o saldo de ${c.nome} (pode ser zero).`); return { conta_id: c.id, valor }; });
@@ -180,10 +180,12 @@ window.Financeiro = (() => {
   // ───────── resumo
   function avisos() {
     const o = [], soltas = P.pdv_formas.filter(f => !f.conta_id && !f.nao_dinheiro && !f.regra_propria), nPend = P.contas.reduce((s, c) => s + c.pendentes, 0);
-    if (!P.config.abertura_em) o.push(['alerta', 'Falta confirmar o saldo de abertura', 'Até lá, os saldos mostram só as vendas do PDV.', botao('abertura', 'Revisar e confirmar', 'btn-primary')]);
+    if (!P.config.abertura_em) o.push(['alerta', 'Falta confirmar o saldo de abertura', 'Até lá, as contas ficam zeradas.', botao('abertura', 'Revisar e confirmar', 'btn-primary')]);
     const min = P.sync ? (Date.now() - new Date(P.sync.em)) / 6e4 : Infinity;
     if (min > 720) o.push(['alerta', 'O caixa do PDV parou de enviar', P.sync ? `Último envio: ${new Date(P.sync.em).toLocaleString('pt-BR')}. Confira se o PC da loja está ligado.` : 'Nenhum envio recebido.', '']);
-    soltas.forEach(f => o.push(['alerta', `${esc(f.forma)} em ${NOME_MOEDA[f.moeda] || '?'}: ${din(f.valor, f.moeda)} sem conta`, `${f.vendas} venda(s) sem destino definido. Este valor não está em nenhum saldo.`, edita() ? botao('regra', 'Escolher conta', 'btn-secondary', `data-forma="${f.id_forma}" data-moeda="${f.moeda}"`) : '']));
+    soltas.forEach(f => o.push(['alerta', `${esc(f.forma)} em ${NOME_MOEDA[f.moeda] || '?'}: ${din(f.valor, f.moeda)} sem conta`, `${f.vendas} venda(s) sem destino definido. Este valor não aparece no controle de nenhuma conta.`, edita() ? botao('regra', 'Escolher conta', 'btn-secondary', `data-forma="${f.id_forma}" data-moeda="${f.moeda}"`) : '']));
+    const venc = P.vendas.linhas.filter(l => l.conta_id && +l.aberto && l.mes < P.hoje.slice(0, 8) + '01').map(l => l.mes).sort()[0];
+    if (venc && P.config.abertura_em) o.push(['alerta', `Vendas de ${nomeMes(venc)} para confirmar`, 'O mês terminou. Confira quanto entrou em cada conta.', botao('ir', 'Conferir', 'btn-primary', 'data-tela="vendas"')]);
     if (P.pdv_retiradas.length) o.push(['info', `${P.pdv_retiradas.length} retirada(s) do caixa da loja para lançar`, 'O dinheiro saiu do caixa antes de chegar ao cofre. Diga se foi despesa ou retirada de sócio.', botao('ver-ret-caixa', 'Lançar')]);
     if (nPend) o.push(['info', `${nPend} linha(s) de extrato para validar`, 'Já contam no saldo, mas ainda sem classificação.', botao('ir', 'Validar', 'btn-secondary', 'data-tela="extrato"')]);
     return o.map(([c, t, s, b]) => `<div class="fin-aviso ${c}"><div><b>${t}</b><span>${s}</span></div>${b}</div>`).join('');
@@ -192,14 +194,15 @@ window.Financeiro = (() => {
     const total = P.contas.reduce((s, c) => s + +(c.saldo_brl || 0), 0), semCot = P.contas.some(c => +c.saldo && c.saldo_brl === null);
     const soma = f => P.mes.filter(f).reduce((s, x) => s + +(x.brl || 0), 0), pdv = soma(x => x.pdv), ent = soma(x => x.tipo === 'ENTRADA' && !x.pdv), sai = -soma(x => x.tipo === 'SAIDA' && !x.pdv), ret = -soma(x => x.tipo === 'RETIRADA'), aj = soma(x => x.tipo === 'AJUSTE');
     const mes = new Date(P.ref + 'T12:00').toLocaleDateString('pt-BR', { month: 'long' }), kpi = (r, v, s = '', cls = '') => `<div class="kpi"><div class="label">${r}</div><div class="value ${cls}">${v}</div><div class="sub-value">${s}</div></div>`;
+    const aConf = P.contas.reduce((t, c) => t + +(c.a_confirmar_brl || 0), 0);
     const fluxo = P.fluxo.filter(m => m.mes >= P.config.data_abertura.slice(0, 8) + '01'), maxF = Math.max(1, ...fluxo.flatMap(m => [+m.entradas, +m.saidas + +m.retiradas]));
     const barra = (l, f) => { const mx = Math.max(1, ...l.map(x => +x.brl || 0)); return l.map(x => `<div class="fin-barra"><span>${f(x)}</span><b>${din(x.brl)}</b><i style="width:${Math.max(1, x.brl / mx * 100)}%"></i></div>`).join(''); };
     return `${avisos()}
-      <div class="fin-topo"><div><span>Total em caixa e bancos</span><strong>${din(total)}</strong><small>${semCot ? 'Falta cotação para alguma moeda. ' : ''}${cot('PYG') ? `₲ ${(+cot('PYG')).toLocaleString('pt-BR')} por R$ 1` : ''}${cot('USD') ? ` · R$ ${escreverValor(cot('USD'), 'USD')} por US$ 1` : ''}</small></div>${botao('ir', 'Cotações', 'btn-secondary', 'data-tela="ajustes"')}</div>
+      <div class="fin-topo"><div><span>Total em caixa e bancos</span><strong>${din(total)}</strong><small>${semCot ? 'Falta cotação para alguma moeda. ' : ''}${cot('PYG') ? `₲ ${(+cot('PYG')).toLocaleString('pt-BR')} por R$ 1` : ''}${cot('USD') ? ` · R$ ${escreverValor(cot('USD'), 'USD')} por US$ 1` : ''}</small>${aConf ? `<small class="fin-aconf">+ ${din(aConf)} em vendas do PDV a confirmar</small>` : ''}</div>${botao('ir', 'Cotações', 'btn-secondary', 'data-tela="ajustes"')}</div>
       <div class="fin-contas">${ativas().map(c => `<button type="button" class="fin-conta" data-fin="conta" data-id="${c.id}"><span>${c.tipo === 'BANCO' ? '🏦' : '🔒'} ${esc(c.nome)}</span><strong class="${c.saldo < 0 ? 'sai' : ''}">${din(c.saldo, c.moeda)}</strong>
-        <small>${c.moeda !== 'BRL' && c.saldo_brl !== null ? `≈ ${din(c.saldo_brl)} · ` : ''}${c.recebe_pdv ? 'recebe vendas do PDV' : 'só lançamento e transferência'}</small></button>`).join('')}</div>
-      <h3 class="fin-h">Neste mês (${mes})</h3><div class="kpis fin-kpis">${kpi('Vendas do PDV', din(pdv), 'já em conta')}${kpi('Outras entradas', din(ent), '', 'ent')}${kpi('Saídas', din(sai), 'despesas', 'sai')}${kpi('Retiradas', din(ret), 'dos sócios')}${kpi('Sobrou', din(pdv + ent - sai - ret), aj ? `ajustes de contagem: ${din(aj)}` : 'sem ajustes')}</div>
-      <div class="grid-equal"><div class="card"><h3>Vendas do PDV por destino <small>desde ${dt(P.config.pdv_desde)}</small></h3>${P.pdv_formas.map(f => `<div class="fin-lin"><div><b>${esc(f.forma)} · ${NOME_MOEDA[f.moeda] || '?'}</b><small>${f.nao_dinheiro ? 'não é dinheiro, fica fora dos saldos' : f.conta_id ? '→ ' + esc(conta(f.conta_id)?.nome) : '⚠ sem conta'}</small></div><span>${din(f.valor, f.moeda)}</span></div>`).join('') || vazio('Nenhuma venda recebida ainda.')}</div>
+        <small>${c.moeda !== 'BRL' && c.saldo_brl !== null ? `≈ ${din(c.saldo_brl)} · ` : ''}${c.recebe_pdv ? '' : 'só lançamento e transferência'}</small>${+c.a_confirmar ? `<small class="fin-aconf">+ ${din(c.a_confirmar, c.moeda)} a confirmar</small>` : ''}</button>`).join('')}</div>
+      <h3 class="fin-h">Neste mês (${mes})</h3><div class="kpis fin-kpis">${kpi('Vendas confirmadas', din(pdv), 'do PDV, já no saldo')}${kpi('Outras entradas', din(ent), '', 'ent')}${kpi('Saídas', din(sai), 'despesas', 'sai')}${kpi('Retiradas', din(ret), 'dos sócios')}${kpi('Sobrou', din(pdv + ent - sai - ret), aj ? `ajustes de contagem: ${din(aj)}` : 'sem ajustes')}</div>
+      <div class="grid-equal"><div class="card"><h3>Vendas do PDV em ${mes} <small>controle à parte</small></h3>${P.vendas.linhas.filter(f => f.mes === P.ref.slice(0, 8) + '01').map(f => `<div class="fin-lin"><div><b>${esc(f.forma)} · ${NOME_MOEDA[f.moeda] || '?'}</b><small>${f.nao_dinheiro ? 'não é dinheiro, não vai para conta' : f.conta_id ? '→ ' + esc(conta(f.conta_id)?.nome) : '⚠ sem conta'}</small></div><span>${din(f.valor, f.moeda)}</span></div>`).join('') || vazio('Nenhuma venda recebida ainda.')}${botao('ir', 'Conferir vendas', 'btn-secondary', 'data-tela="vendas"')}</div>
       <div class="card"><h3>Despesas do mês</h3>${barra(P.despesas, x => esc(x.nome)) || vazio('Nenhuma despesa lançada.')}</div></div>
       <div class="grid-equal"><div class="card"><h3>Mês a mês <small>em R$</small></h3><div class="fin-legenda"><i class="e"></i> entrou <i class="s"></i> saiu</div>${fluxo.map(m => { const s = +m.saidas + +m.retiradas; return `<div class="fin-mes"><span>${new Date(m.mes + 'T12:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span><div><i class="e" style="width:${m.entradas / maxF * 100}%"></i><i class="s" style="width:${s / maxF * 100}%"></i></div><small>${din(m.entradas)}<br>${din(s)}</small></div>`; }).join('')}</div>
       <div class="card"><h3>Retiradas em ${P.ref.slice(0, 4)}</h3>${P.retiradas_ano.map(s => `<div class="fin-lin"><div><b>${esc(s.nome)}</b><small>${s.n} retirada(s)</small></div><span>${din(s.brl)}</span></div>`).join('')}${botao('ir', 'Ver todas', 'btn-secondary', 'data-tela="retiradas"')}</div></div>`;
@@ -216,36 +219,72 @@ window.Financeiro = (() => {
         ${edita() ? `<p>${botao('contar', 'Conferir contagem desta conta', 'btn-secondary', `data-id="${c.id}"`)}</p>` : ''}`;
     } else linhas = await A.movimentos(filtro.ini, filtro.fim);
     const t = X.assunto(filtro.texto) || filtro.texto.trim().toLowerCase(), grupos = { ENTRADA: ['ENTRADA'], SAIDA: ['SAIDA'], RETIRADA: ['RETIRADA'], TRANSF: ['TRANSF_SAIDA', 'TRANSF_ENTRADA'], AJUSTE: ['AJUSTE', 'FECHAMENTO'] };
-    linhas = linhas.filter(l => (!filtro.tipo || (filtro.tipo === 'PDV' ? l.origem === 'PDV' : grupos[filtro.tipo].includes(l.tipo) && l.origem !== 'PDV')) && (!t || X.assunto([l.descricao, l.motivo, l.categoria, l.socio, l.conta, l.documento].join(' ')).includes(t)));
+    linhas = linhas.filter(l => (!filtro.tipo || (filtro.tipo === 'PDV' ? l.origem === 'VENDAS' : grupos[filtro.tipo].includes(l.tipo) && l.origem !== 'VENDAS')) && (!t || X.assunto([l.descricao, l.motivo, l.categoria, l.socio, l.conta, l.documento].join(' ')).includes(t)));
     api.linhas = linhas;
     let dia = '';
     return `<div class="card fin-filtros"><div class="fin-chips">${[['mes', 'Este mês'], ['passado', 'Mês passado'], ['tudo', 'Desde o início']].map(([k, n]) => botao('periodo', n, 'btn-secondary', `data-p="${k}"`)).join('')}</div>
       <div class="fin-grade">${campo('De', `<input type="date" data-f="ini" value="${filtro.ini}">`)}${campo('Até', `<input type="date" data-f="fim" value="${filtro.fim}">`)}
-      ${campo('Conta', `<select data-f="conta">${opcoes(P.contas, filtro.conta, 'Todas')}</select>`)}${campo('Tipo', `<select data-f="tipo">${opcoes([['PDV', 'Vendas do PDV'], ['ENTRADA', 'Entradas'], ['SAIDA', 'Saídas'], ['RETIRADA', 'Retiradas'], ['TRANSF', 'Transferências'], ['AJUSTE', 'Ajustes']].map(([id, nome]) => ({ id, nome })), filtro.tipo, 'Todos')}</select>`)}
+      ${campo('Conta', `<select data-f="conta">${opcoes(P.contas, filtro.conta, 'Todas')}</select>`)}${campo('Tipo', `<select data-f="tipo">${opcoes([['PDV', 'Vendas confirmadas'], ['ENTRADA', 'Entradas'], ['SAIDA', 'Saídas'], ['RETIRADA', 'Retiradas'], ['TRANSF', 'Transferências'], ['AJUSTE', 'Ajustes']].map(([id, nome]) => ({ id, nome })), filtro.tipo, 'Todos')}</select>`)}
       ${campo('Buscar', `<input type="search" data-f="texto" value="${esc(filtro.texto)}" placeholder="Descrição, categoria…">`)}</div>
       <div class="fin-chips"><label class="fin-check"><input type="checkbox" data-f="cancelados" ${filtro.cancelados ? 'checked' : ''}> Ver cancelados</label>${botao('csv', 'Baixar CSV')}</div></div>${filtro.cancelados ? '' : topo}
       <div class="card fin-lista">${linhas.map((l, i) => { const h = l.data !== dia ? `<div class="fin-dia">${dt(dia = l.data)}</div>` : ''; return h + linhaMov(l, i, !!c); }).join('') || vazio('Nenhum movimento neste período.')}</div>`;
   }
-  const linhaMov = (l, i, comSaldo) => `<button type="button" class="fin-mov ${l.cancelado ? 'canc' : ''}" data-fin="mov" data-i="${i}"><div><b>${esc(l.descricao)}</b><small>${[l.origem === 'PDV' ? l.motivo : TIPO[l.tipo], comSaldo ? '' : l.conta, l.categoria, l.socio, l.status === 'PENDENTE' ? '⏳ a validar' : '', l.cancelado ? 'cancelado: ' + l.motivo_cancelamento : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
+  const linhaMov = (l, i, comSaldo) => `<button type="button" class="fin-mov ${l.cancelado ? 'canc' : ''}" data-fin="mov" data-i="${i}"><div><b>${esc(l.descricao)}</b><small>${[l.origem === 'VENDAS' ? 'Vendas do PDV' : TIPO[l.tipo], comSaldo ? '' : l.conta, l.categoria, l.socio, l.status === 'PENDENTE' ? '⏳ a validar' : '', l.cancelado ? 'cancelado: ' + l.motivo_cancelamento : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
     <span class="${l.valor >= 0 ? 'ent' : 'sai'}">${l.valor > 0 ? '+' : ''}${din(l.valor, l.moeda)}${comSaldo && l.saldo !== undefined ? `<small>${din(l.saldo, l.moeda)}</small>` : ''}</span></button>`;
   async function abrirMov(l) {
     if (l.tipo === 'FECHAMENTO') return;
-    if (l.origem === 'PDV') {
-      const [, dia, forma, moeda] = l.id.split(':'), v = await A.detalhePdv(dia, +forma, moeda);
-      folha(esc(l.descricao), `<p class="fin-nota">${dt(dia)} · ${esc(l.conta || 'sem conta')} · já descontado o troco</p>${v.map(x => `<div class="fin-lin"><div><b>Venda ${esc(x.cd_venda ?? '')}</b><small>${+x.saidas ? `troco ou devolução ${din(x.saidas, moeda)}` : ''}</small></div><span>${din(x.valor, moeda)}</span></div>`).join('')}<div class="fin-lin"><b>Total</b><b>${din(l.valor, moeda)}</b></div>`);
-      return;
-    }
     const pode = edita() && !l.cancelado, info = [['Valor', din(l.valor, l.moeda)], ['Data', dt(l.data)], ['Conta', l.conta], ['Tipo', TIPO[l.tipo]], ['Categoria', l.categoria], ['Sócio', l.socio], ['Em R$', l.valor_brl && l.moeda !== 'BRL' ? din(l.valor_brl) : ''], ['Documento', l.documento], ['Texto do banco', l.descricao_banco], ['Cancelado', l.motivo_cancelamento]].filter(x => x[1]);
     folha('Lançamento', `${info.map(([a, b]) => `<div class="fin-lin"><small>${a}</small><span>${esc(b)}</span></div>`).join('')}
       ${pode ? `${campo('Descrição', `<input name="descricao" maxlength="300" value="${esc(l.descricao)}">`)}${campo('Observação', `<textarea name="motivo" rows="2" maxlength="500">${esc(l.motivo || '')}</textarea>`)}
-      <p class="fin-nota">Valor, data e conta não se editam: cancele e lance de novo, para o histórico ficar íntegro.</p>${l.origem === 'EXTRATO' && l.status === 'CONFIRMADO' ? botao('reabrir', 'Reabrir validação', 'btn-secondary', `data-id="${l.id}"`) : l.origem === 'LEGADO' ? '' : botao('cancelar', 'Cancelar lançamento', 'fin-perigo', `data-id="${l.id}"`)}` : ''}`,
+      <p class="fin-nota">Valor, data e conta não se editam: cancele e lance de novo, para o histórico ficar íntegro.</p>${l.origem === 'EXTRATO' && l.status === 'CONFIRMADO' ? botao('reabrir', 'Reabrir validação', 'btn-secondary', `data-id="${l.id}"`) : l.origem === 'LEGADO' ? '' : l.origem === 'VENDAS' ? botao('ir', 'Ver em Vendas PDV', 'btn-secondary', 'data-tela="vendas"') : botao('cancelar', 'Cancelar lançamento', 'fin-perigo', `data-id="${l.id}"`)}` : ''}`,
       pode ? { salvar: async v => { await A.editar(+l.id, v.descricao, v.motivo); return '✓ Texto atualizado.'; } } : {});
   }
   const formMotivo = (titulo, nota, texto, fn) => folha(titulo, `<p class="fin-nota">${nota}</p>${campo('Motivo', '<input name="motivo" maxlength="200" autofocus>')}`, { texto, perigo: true, salvar: async v => { if (v.motivo.trim().length < 3) throw new Error('Escreva o motivo.'); return fn(v.motivo); } });
   function baixarCSV() {
     const cel = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !/^-?[\d.,]+$/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-    const t = [['Data', 'Tipo', 'Conta', 'Moeda', 'Valor', 'Categoria', 'Sócio', 'Descrição', 'Observação'], ...api.linhas.map(l => [dt(l.data), l.origem === 'PDV' ? 'Venda PDV' : TIPO[l.tipo], l.conta, l.moeda, escreverValor(l.valor, l.moeda).replace(/\./g, ''), l.categoria, l.socio, l.descricao, l.motivo])].map(r => r.map(cel).join(';')).join('\r\n');
+    const t = [['Data', 'Tipo', 'Conta', 'Moeda', 'Valor', 'Categoria', 'Sócio', 'Descrição', 'Observação'], ...api.linhas.map(l => [dt(l.data), l.origem === 'VENDAS' ? 'Vendas do PDV' : TIPO[l.tipo], l.conta, l.moeda, escreverValor(l.valor, l.moeda).replace(/\./g, ''), l.categoria, l.socio, l.descricao, l.motivo])].map(r => r.map(cel).join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/csv' })); a.download = `financeiro-${filtro.ini}-a-${filtro.fim}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  // ───────── vendas do PDV (controle à parte, confirmado por mês)
+  const nomeMes = m => new Date(m.slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const fimDoMes = m => { const [a, b] = m.split('-').map(Number); return new Date(Date.UTC(a, b, 0)).toISOString().slice(0, 10); };
+  function telaVendas() {
+    const V = P.vendas, meses = [...new Set(V.linhas.map(l => l.mes))];
+    return `<p class="fin-nota">O PDV separa as vendas por conta aqui, sem mexer nos saldos. No fim do mês, confira com o banco e o cofre e confirme quanto entrou. Só então o valor vai para a conta.</p>${meses.map(m => {
+      const ls = V.linhas.filter(l => l.mes === m), ids = [...new Set(ls.filter(l => l.conta_id).map(l => l.conta_id))], fora = ls.filter(l => !l.conta_id), aberto = ls.some(l => l.conta_id && +l.aberto);
+      return `<div class="card"><h3><span class="fin-mesnome">${nomeMes(m)}</span>${edita() && aberto ? botao('confirmar-vendas', 'Confirmar vendas', 'btn-primary', `data-mes="${m}"`) : ''}</h3>${ids.map(id => {
+        const c = conta(id), l = ls.filter(x => x.conta_id === id), tot = l.reduce((s, x) => s + +x.valor, 0), ab = l.reduce((s, x) => s + +x.aberto, 0), ks = V.confirmacoes.filter(k => k.conta_id === id && k.mes === m);
+        return `<button type="button" class="fin-mov" data-fin="vendas-dias" data-mes="${m}" data-id="${id}"><div><b>${esc(c.nome)}</b><small>${l.map(x => `${esc(x.forma)} ${din(x.valor, x.moeda)}`).join(' · ')}</small></div><span>${din(tot, c.moeda)}<small>${ab ? `${din(ab, c.moeda)} a confirmar` : 'confirmado ✓'}</small></span></button>
+          ${ks.map(k => { const dif = k.valor_confirmado - k.valor_pdv, mudou = k.pdv_agora - k.valor_pdv; return `<div class="fin-conf"><div>✓ Confirmado ${din(k.valor_confirmado, c.moeda)} <small>vendas de ${dtCurta(k.de)} a ${dtCurta(k.ate)}${dif ? ` · ${dif > 0 ? 'a mais' : 'a menos'} que o PDV: ${din(Math.abs(dif), c.moeda)}` : ' · igual ao PDV'}${k.observacao ? ' · ' + esc(k.observacao) : ''}</small>${mudou ? `<small class="alerta">⚠ O PDV mudou ${din(mudou, c.moeda)} depois da confirmação</small>` : ''}</div>${edita() ? botao('desfazer-vendas', 'Desfazer', 'btn-secondary', `data-id="${k.id}"`) : ''}</div>`; }).join('')}`;
+      }).join('')}${fora.map(f => `<div class="fin-lin"><div><b>${esc(f.forma)} · ${NOME_MOEDA[f.moeda] || '?'}</b><small>${f.nao_dinheiro ? 'não é dinheiro, não vai para conta' : '⚠ sem conta'}</small></div><span>${din(f.valor, f.moeda)}</span></div>`).join('')}</div>`;
+    }).join('') || vazio('Nenhuma venda recebida ainda.')}`;
+  }
+  function formConfirmar(mes) {
+    if (!exigirAbertura()) return;
+    const fim = fimDoMes(mes), ate = fim < P.hoje ? fim : P.hoje, ls = P.vendas.linhas.filter(l => l.mes === mes && l.conta_id && +l.aberto), cs = ativas(c => ls.some(l => l.conta_id === c.id));
+    const f = folha(`Confirmar ${nomeMes(mes)}`, `<p class="fin-nota">O valor do PDV vem preenchido. Corrija para o que entrou de verdade. Desmarque a conta que ainda não conferiu.</p>
+      ${fim > P.hoje ? '<p class="fin-nota">⚠ O mês ainda não terminou: as vendas seguintes ficam para outra confirmação.</p>' : ''}
+      ${cs.map(c => { const v = ls.filter(l => l.conta_id === c.id).reduce((s, l) => s + +l.aberto, 0); return `<div class="fin-bloco"><label class="fin-check"><input type="checkbox" name="m${c.id}" checked> <b>${esc(c.nome)}</b></label><small>PDV: ${din(v, c.moeda)}</small><div class="fin-pre"><em>${SIMB[c.moeda]}</em>${campoValor('v' + c.id, c.moeda, Math.max(v, 0), `data-pdv="${v}" aria-label="Valor que entrou em ${esc(c.nome)}"`)}</div><small data-r="${c.id}"></small></div>`; }).join('')}
+      ${campo('Observação', '<input name="obs" maxlength="300" placeholder="Opcional. Ex.: taxa da maquininha">')}`,
+      { texto: 'Confirmar e lançar nas contas', salvar: async v => {
+        const contas = cs.filter(c => v['m' + c.id]).map(c => { const valor = lerValor(v['v' + c.id], c.moeda); if (valor === null || valor < 0) throw new Error(`Informe quanto entrou em ${c.nome} (pode ser zero).`); return { conta_id: c.id, valor }; });
+        if (!contas.length) throw new Error('Marque pelo menos uma conta.');
+        const n = await A.confirmarVendas({ ate, observacao: v.obs, contas }); return `✓ Vendas confirmadas em ${n} conta(s).`;
+      } });
+    const aj = () => cs.forEach(c => {
+      const i = f['v' + c.id], v = lerValor(i.value, c.moeda), on = f['m' + c.id].checked, e = $(`[data-r="${c.id}"]`, f), d = v === null ? 0 : Math.round((v - i.dataset.pdv) * 100) / 100; i.disabled = !on;
+      e.className = on && d ? 'alerta' : ''; e.textContent = !on ? 'Fica para depois' : `Saldo: ${din(c.saldo, c.moeda)} → ${din(+c.saldo + (v || 0), c.moeda)}${d ? ` · ${d > 0 ? 'a mais' : 'a menos'} que o PDV: ${din(Math.abs(d), c.moeda)}` : ''}`;
+    });
+    f.addEventListener('input', aj); aj();
+  }
+  async function abrirVendasDias(mes, id) {
+    const c = conta(id), l = await A.vendasDias(mes, c.id);
+    folha(esc(c.nome), `<p class="fin-nota">Vendas de ${nomeMes(mes)}, já descontado o troco. Toque no dia para ver cada venda.</p>${l.map(x => `<button type="button" class="fin-mov" data-fin="vendas-dia" data-dia="${x.dia}" data-forma="${x.id_forma ?? 0}" data-moeda="${x.moeda}" data-nome="${esc(x.forma)}"><div><b>${dt(x.dia)}</b><small>${esc(x.forma)} · ${x.vendas} venda(s)</small></div><span>${din(x.valor, x.moeda)}</span></button>`).join('')}`);
+  }
+  async function abrirVendasDia(d) {
+    const v = await A.detalhePdv(d.dia, +d.forma, d.moeda);
+    folha(`${esc(d.nome)} em ${dt(d.dia)}`, `${v.map(x => `<div class="fin-lin"><div><b>Venda ${esc(x.cd_venda ?? '')}</b><small>${+x.saidas ? `troco ou devolução ${din(x.saidas, d.moeda)}` : ''}</small></div><span>${din(x.valor, d.moeda)}</span></div>`).join('')}<div class="fin-lin"><b>Total</b><b>${din(v.reduce((s, x) => s + +x.valor, 0), d.moeda)}</b></div>`);
   }
 
   // ───────── extrato do banco
@@ -260,7 +299,7 @@ window.Financeiro = (() => {
     const L = leitura, m = conta(L.conta).moeda, rot = { nova: '', repetida: 'já importada', antiga: 'antes da abertura ou fechada' };
     return `<div class="fin-previa"><p><b>${esc(L.e.formato)}</b> · ${dt(L.ini)} a ${dt(L.fim)} · ${L.v.bloqueia ? '<span class="sai">não fecha com o saldo do banco</span>' : L.v.dias ? `<span class="ent">✓ ${L.v.dias} dia(s) conferidos pelo saldo</span>` : 'sem saldo diário para conferir'}</p>
       ${L.v.bloqueia ? `<p class="sai">Em ${L.v.divergencias.map(dt).join(', ')} o saldo impresso não bate com os movimentos. O arquivo pode ter sido lido errado, então não importo.</p>` : ''}${L.e.avisos.map(a => `<p class="fin-nota">⚠ ${esc(a)}</p>`).join('')}
-      ${L.pdv ? '<p class="fin-nota">Entradas vêm <b>desmarcadas</b> porque as vendas do PDV já entraram nesta conta. Marque só o que não for venda.</p>' : ''}
+      ${L.pdv ? '<p class="fin-nota">Entradas vêm <b>desmarcadas</b> porque as vendas entram pela confirmação do mês, em Vendas PDV. Marque só o que não for venda.</p>' : ''}
       <div class="fin-lista curta">${L.linhas.map((l, i) => `<label class="fin-mov ${l.sit !== 'nova' ? 'canc' : ''}"><input type="checkbox" data-l="${i}" ${l.marcada ? 'checked' : ''} ${l.sit !== 'nova' ? 'disabled' : ''}><div><b>${esc(l.descricao)}</b><small>${dt(l.data)} ${rot[l.sit]}</small></div><span class="${l.valor > 0 ? 'ent' : 'sai'}">${din(l.valor / 100, m)}</span></label>`).join('')}</div>
       <div class="fin-chips">${L.v.bloqueia ? '' : botao('importar', 'Importar marcadas', 'btn-primary')}${botao('descartar', 'Descartar')}</div></div>`;
   }
@@ -283,7 +322,7 @@ window.Financeiro = (() => {
     if (h?.tipo.startsWith('TRANSF') || (!h && p.pares.length)) return { acao: 'TRANSFERENCIA' };
     return { acao: 'CONFIRMAR', cat: h?.categoria_id };
   }
-  const validar = () => `${edita() ? `<div class="fin-lote"><label class="fin-check"><input type="checkbox" data-fin-todos> Todas</label><select id="finLoteCat"><option value="">Classificar marcadas como…</option><option value="PDV">Venda já contada no PDV (só entradas)</option><optgroup label="Entradas">${opcoes(P.categorias.filter(c => c.natureza === 'ENTRADA'))}</optgroup><optgroup label="Saídas">${opcoes(P.categorias.filter(c => c.natureza === 'SAIDA'))}</optgroup></select>${botao('lote', 'Aplicar', 'btn-primary')}</div>` : ''}
+  const validar = () => `${edita() ? `<div class="fin-lote"><label class="fin-check"><input type="checkbox" data-fin-todos> Todas</label><select id="finLoteCat"><option value="">Classificar marcadas como…</option><option value="PDV">Venda do PDV (só entradas)</option><optgroup label="Entradas">${opcoes(P.categorias.filter(c => c.natureza === 'ENTRADA'))}</optgroup><optgroup label="Saídas">${opcoes(P.categorias.filter(c => c.natureza === 'SAIDA'))}</optgroup></select>${botao('lote', 'Aplicar', 'btn-primary')}</div>` : ''}
     <div class="fin-lista">${pend.itens.map((p, i) => { const s = sugestao(p), cat = P.categorias.find(c => c.id === s.cat); return `<div class="fin-mov">${edita() ? `<input type="checkbox" data-pend="${p.id}" aria-label="Marcar">` : ''}<button type="button" data-fin="validar" data-i="${i}"><div><b>${esc(p.descricao)}</b><small>${dtCurta(p.data)} · ${esc(p.conta)}${p.duplicado ? ' · ⚠ pode ser repetido' : ''}${cat ? ` · sugestão: ${esc(cat.nome)}` : s.acao !== 'CONFIRMAR' ? ` · sugestão: ${s.acao === 'RETIRADA' ? 'retirada' : 'transferência'}` : ''}</small></div><span class="${p.valor > 0 ? 'ent' : 'sai'}">${din(p.valor, p.moeda)}</span></button></div>`; }).join('')}</div>`;
   function formValidar(p) {
     if (!edita()) return;
@@ -291,7 +330,7 @@ window.Financeiro = (() => {
     const f = folha(din(p.valor, p.moeda), `<p class="fin-nota">${dt(p.data)} · ${esc(p.conta)}<br>${esc(p.descricao_banco)}</p>${p.duplicado ? `<p class="fin-nota">⚠ Parecido com “${esc(p.duplicado.descricao)}” de ${dt(p.duplicado.data)}. Se for o mesmo, descarte esta linha.</p>` : ''}
       <fieldset class="fin-campo"><span>O que foi?</span><div class="fin-opcoes">${ops.map(([v, n]) => `<label><input type="radio" name="acao" value="${v}" ${v === s.acao ? 'checked' : ''}><b>${n}</b></label>`).join('')}</div></fieldset>
       <div data-so="CONFIRMAR">${campo('Categoria', `<select name="categoria_id">${optCat(ent ? 'ENTRADA' : 'SAIDA', s.cat)}</select>`)}</div>
-      <div data-so="JA_NO_PDV"><p class="fin-nota">A linha é retirada do saldo, porque o PDV já somou esta venda.</p></div>
+      <div data-so="JA_NO_PDV"><p class="fin-nota">A linha sai do saldo, porque esta venda entra na confirmação do mês.</p></div>
       <div data-so="RETIRADA">${campo('Quem retirou', `<select name="socio_id">${opcoes(P.socios, s.socio, 'Escolha')}</select>`)}</div>
       <div data-so="TRANSFERENCIA">${campo(ent ? 'Veio de' : 'Foi para', `<select name="par">${p.pares.map(x => `<option value="p${x.id}">Já lançado em ${esc(x.conta)} (${dtCurta(x.data)})</option>`).join('')}${ativas(c => c.id !== p.conta_id).map(c => `<option value="c${c.id}">Criar em ${esc(c.nome)}</option>`).join('')}</select>`)}<div data-vp>${campo('Valor na outra moeda', `<input name="valor_par" class="fin-valor" inputmode="decimal" data-moeda="BRL">`)}</div></div>
       ${campo('Descrição', `<input name="descricao" value="${esc(p.descricao)}" maxlength="300">`)}${campo('Observação', '<input name="motivo" maxlength="500">')}${botao('cancelar', 'Descartar esta linha', 'btn-secondary', `data-id="${p.id}"`)}`,
@@ -309,7 +348,7 @@ window.Financeiro = (() => {
   // ───────── contagem e fechamento
   async function telaContagem() {
     const fs = await A.fechamentos(), ult = fs.find(f => !f.desfeito);
-    return `<div class="card"><h3>Fechar o período</h3><p class="fin-nota">Conte cada cofre e olhe o saldo de cada banco. A diferença vira um ajuste e o período até essa data fica travado. No Continental é normal faltar: a maquininha desconta taxa e paga dias depois da venda.</p>${edita() ? botao('fechamento', 'Começar contagem', 'btn-primary') : ''}</div>
+    return `<div class="card"><h3>Fechar o período</h3><p class="fin-nota">Primeiro confirme as vendas em Vendas PDV. Depois conte cada cofre e olhe o saldo de cada banco. A diferença vira um ajuste e o período até essa data fica travado. No Continental é normal faltar: a maquininha desconta taxa e paga dias depois da venda.</p>${edita() ? botao('fechamento', 'Começar contagem', 'btn-primary') : ''}</div>
       <div class="card"><h3>Fechamentos</h3>${fs.map(f => `<details class="fin-fech"><summary><b>${dt(f.data)}</b> ${f.desfeito ? `<small>desfeito: ${esc(f.motivo_desfeito)}</small>` : `<small>${f.contas.filter(c => +c.diferenca).length} diferença(s)</small>`}</summary>${f.contas.map(c => `<div class="fin-lin"><div><b>${esc(c.conta)}</b><small>sistema ${din(c.saldo_sistema, c.moeda)}</small></div><span>${din(c.saldo_contado, c.moeda)}<small class="${+c.diferenca < 0 ? 'sai' : 'ent'}">${+c.diferenca ? din(c.diferenca, c.moeda) : 'bateu'}</small></span></div>`).join('')}${f.observacao ? `<p class="fin-nota">${esc(f.observacao)}</p>` : ''}${edita() && f === ult ? botao('desfazer', 'Desfazer', 'btn-secondary', `data-id="${f.id}"`) : ''}</details>`).join('') || vazio('Nenhum fechamento ainda.')}</div>`;
   }
   async function formContagem(so) {
@@ -345,7 +384,7 @@ window.Financeiro = (() => {
     return `<div class="grid-equal"><div class="card"><h3>Cotação</h3>${e ? `<form id="finCot" class="fin-grade">${campo('Data', `<input type="date" name="data" value="${P.hoje}" max="${P.hoje}">`)}${campo('₲ por R$ 1', '<input name="pyg" inputmode="decimal" placeholder="1.200">')}${campo('R$ por US$ 1', '<input name="usd" inputmode="decimal" placeholder="5,60">')}<button class="btn btn-primary">Salvar cotação</button></form><div class="fin-erro" id="finErroCot" role="alert"></div>${q ? botao('cot-pdv', `Usar a do PDV: ₲ ${(+q.pyg).toLocaleString('pt-BR')} e R$ ${escreverValor(q.usd, 'USD')}`) : ''}` : ''}
       <div class="fin-lista curta">${P.cotacoes.map(c => `<div class="fin-lin"><small>${dt(c.data)}</small><span>${c.moeda === 'PYG' ? `₲ ${(+c.fator).toLocaleString('pt-BR')} por R$ 1` : `R$ ${escreverValor(c.fator, 'USD')} por US$ 1`}</span></div>`).join('') || vazio('Nenhuma cotação.')}</div></div>
       <div class="card"><h3>Destino das vendas do PDV</h3>${P.pdv_formas.filter(f => !f.nao_dinheiro).map(f => `<div class="fin-lin"><div><b>${esc(f.forma)} · ${NOME_MOEDA[f.moeda] || '?'}</b><small>${f.conta_id ? '→ ' + esc(conta(f.conta_id)?.nome) : f.regra_propria ? 'ignorado por você' : '⚠ sem conta'}</small></div>${e ? botao('regra', 'Trocar', 'btn-secondary', `data-forma="${f.id_forma}" data-moeda="${f.moeda}"`) : ''}</div>`).join('') || vazio('Nenhuma venda recebida.')}
-      ${e ? `${campo('Vendas entram nas contas a partir de', `<input type="date" id="finIniPdv" value="${P.config.pdv_desde}" min="${P.config.data_abertura}" max="${P.hoje}">`)}` : ''}</div></div>
+      ${e ? `${campo('Controlar vendas desde', `<input type="date" id="finIniPdv" value="${P.config.pdv_desde}" min="${P.config.data_abertura}" max="${P.hoje}">`)}` : ''}</div></div>
       <div class="grid-equal"><div class="card"><h3>Contas ${e ? botao('nova-conta', '+ Conta') : ''}</h3>${P.contas.map(c => `<div class="fin-lin"><div><b>${esc(c.nome)}</b><small>${c.tipo === 'BANCO' ? 'Banco' : 'Cofre'} · ${NOME_MOEDA[c.moeda]}${c.ativa ? '' : ' · inativa'} · abertura ${din(c.saldo_inicial, c.moeda)}</small></div>${e ? botao('editar-conta', 'Editar', 'btn-secondary', `data-id="${c.id}"`) : ''}</div>`).join('')}${e ? `<p>${botao('abertura', P.config.abertura_em ? 'Refazer saldo de abertura' : 'Confirmar saldo de abertura')}</p>` : ''}</div>
       <div class="card"><h3>Categorias ${e ? botao('nova-cat', '+ Categoria') : ''}</h3>${[['ENTRADA', 'Entradas'], ['SAIDA', 'Saídas']].map(([n, t]) => `<div class="fin-lin"><small>${t}</small><span class="fin-cats">${P.categorias.filter(c => c.natureza === n).map(c => esc(c.nome)).join(', ')}</span></div>`).join('')}</div></div>`;
   }
@@ -360,7 +399,7 @@ window.Financeiro = (() => {
   const formCategoria = () => folha('Nova categoria', `${campo('Nome', '<input name="nome" maxlength="80" autofocus>')}${campo('Tipo', '<select name="nat"><option value="SAIDA">Saída</option><option value="ENTRADA">Entrada</option></select>')}`, { salvar: async v => { await A.criarCategoria(v.nome, v.nat); return '✓ Categoria criada.'; } });
 
   // ───────── estrutura
-  const TELAS = [['resumo', 'Resumo', telaResumo], ['movimentos', 'Movimentos', telaMovimentos], ['extrato', 'Extrato do banco', telaExtrato], ['contagem', 'Contagem', telaContagem], ['retiradas', 'Retiradas', telaRetiradas], ['ajustes', 'Ajustes', telaAjustes]];
+  const TELAS = [['resumo', 'Resumo', telaResumo], ['vendas', 'Vendas PDV', telaVendas], ['movimentos', 'Movimentos', telaMovimentos], ['extrato', 'Extrato do banco', telaExtrato], ['contagem', 'Contagem', telaContagem], ['retiradas', 'Retiradas', telaRetiradas], ['ajustes', 'Ajustes', telaAjustes]];
   async function desenhar() {
     const n = ++carregando, sec = $('#financeiroSection'), t = TELAS.find(x => x[0] === tela);
     let html;
@@ -370,7 +409,7 @@ window.Financeiro = (() => {
       <nav class="fin-nav" aria-label="Financeiro">${TELAS.map(([k, nome]) => `<button type="button" data-fin="ir" data-tela="${k}" ${k === tela ? 'aria-current="page"' : ''}>${nome}</button>`).join('')}</nav><div class="fin-tela">${html}</div>`;
     $('.fin-nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  async function atualizar() { P = await A.painel(); if (!filtro.ini) { filtro.ini = P.hoje.slice(0, 8) + '01'; filtro.fim = P.hoje; } await desenhar(); }
+  async function atualizar() { const [p, v] = await Promise.all([A.painel(), A.vendas()]); p.vendas = v; P = p; if (!filtro.ini) { filtro.ini = P.hoje.slice(0, 8) + '01'; filtro.fim = P.hoje; } await desenhar(); }
   async function abrir() {
     const sec = $('#financeiroSection'); if (!P) sec.innerHTML = vazio('Carregando…');
     try { await atualizar(); } catch (e) { sec.innerHTML = `<div class="fin-aviso alerta"><div><b>Não consegui carregar</b><span>${esc(e.message)}</span></div>${botao('abrir', 'Tentar de novo')}</div>`; }
@@ -382,7 +421,8 @@ window.Financeiro = (() => {
     return desenhar();
   }
   const ACOES = {
-    abrir, recarregar: atualizar, fechar: () => $('#finFolha').close(), lancar: escolherLancamento, novo: d => formLancar(d.tipo), transferir: formTransferir, ir: d => ir(d.tela), abertura: abrirAbertura,
+    abrir, recarregar: atualizar, fechar: () => $('#finFolha').close(), lancar: escolherLancamento, novo: d => formLancar(d.tipo), transferir: formTransferir, ir: d => { $('#finFolha').close(); return ir(d.tela); }, 'confirmar-vendas': d => formConfirmar(d.mes), 'vendas-dias': d => abrirVendasDias(d.mes, d.id), 'vendas-dia': abrirVendasDia,
+    'desfazer-vendas': d => formMotivo('Desfazer confirmação', 'O valor sai do saldo da conta e as vendas voltam para “a confirmar”.', 'Desfazer', async m => { await A.desfazerVendas(+d.id, m); return '✓ Confirmação desfeita.'; }), abertura: abrirAbertura,
     conta: d => { filtro.conta = d.id; filtro.tipo = filtro.texto = ''; filtro.cancelados = false; return ir('movimentos'); }, periodo: d => periodo(d.p), mov: d => abrirMov(api.linhas[d.i]), csv: baixarCSV,
     contar: d => formContagem(+d.id), fechamento: () => formContagem(), historica: formHistorica, regra: d => formRegra(+d.forma, d.moeda), 'nova-conta': () => formConta(), 'editar-conta': d => formConta(conta(d.id)), 'nova-cat': formCategoria,
     cancelar: d => formMotivo('Cancelar lançamento', 'Sai do saldo e continua visível em “Ver cancelados”. Transferência cancela os dois lados.', 'Cancelar lançamento', async m => { await A.cancelar(+d.id, m); return '✓ Cancelado.'; }),

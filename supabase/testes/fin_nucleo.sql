@@ -1,5 +1,6 @@
 -- Roda numa base de teste, dentro de uma transação desfeita no fim.
 begin;
+load 'safeupdate';  -- a API do Supabase recusa UPDATE/DELETE sem WHERE
 select set_config('t.uid','00000000-0000-0000-0000-000000000001',true);
 create function pg_temp.igual(o text, a anyelement, b anyelement) returns void language plpgsql as $$ begin
   if a is distinct from b then raise exception 'FALHOU %: % <> %', o, a, b; end if; raise notice 'ok %', o; end $$;
@@ -26,16 +27,28 @@ insert into fin_pdv_bruto(tabela,id,dados) values ('retirada','50','{"DT_RETIRAD
 
 select public.fin_abertura('{"data":"2026-12-10","pyg":1000,"usd":5,"saldos":[{"conta_id":1,"valor":5000},{"conta_id":2,"valor":1000},{"conta_id":3,"valor":1000000},{"conta_id":4,"valor":20000},{"conta_id":5,"valor":500000},{"conta_id":6,"valor":100}],
  "retiradas":[{"data":"2026-10-20","valor_brl":-300,"socio_id":1,"descricao":"ESTORNO"},{"data":"2026-12-10","valor_brl":2000,"socio_id":2,"conta_id":4,"descricao":"RETIRADA DE LUCRO"}]}');
-select pg_temp.igual('pix real vai para Itaú', pg_temp.saldo(1), 5050.00);
-select pg_temp.igual('efetivo real líquido de troco, menos retirada', pg_temp.saldo(4), 18070.00);
-select pg_temp.igual('pix+tarjeta+qr guarani vai para Continental', pg_temp.saldo(3), 1510000.00);
-select pg_temp.igual('efetivo guarani vai para cofre', pg_temp.saldo(5), 540000.00);
-select pg_temp.igual('dólar não entra sozinho', pg_temp.saldo(6), 100.00);
+select pg_temp.igual('vendas não mexem no saldo: Itaú', pg_temp.saldo(1), 5000.00);
+select pg_temp.igual('vendas não mexem no saldo: cofre real', pg_temp.saldo(4), 18000.00);
+select pg_temp.igual('dólar em dinheiro fica sem conta', (select count(*) from jsonb_array_elements(fin_vendas()->'linhas') x where x->>'moeda'='USD' and x->>'conta_id' is null), 1::bigint);
+select fin_salvar_regra(1,'USD',6);
+select pg_temp.igual('a confirmar por conta', (select string_agg((x->>'id')||'='||(x->>'a_confirmar')::numeric::int, ',' order by x->>'id') from jsonb_array_elements(fin_painel()->'contas') x), '1=50,2=0,3=510000,4=70,5=40000,6=100');
+select pg_temp.falha('contar antes de confirmar', $$select fin_conferir(4,'2026-12-20',18070,null)$$, 'confirme as vendas');
+select pg_temp.falha('valor confirmado negativo', $$select fin_confirmar_vendas('{"ate":"2026-12-12","contas":[{"conta_id":4,"valor":-1}]}')$$, 'quanto entrou');
+select fin_confirmar_vendas('{"ate":"2026-12-12","contas":[{"conta_id":1,"valor":45},{"conta_id":4,"valor":0}]}');
+select pg_temp.igual('entra o valor confirmado, não o do PDV', pg_temp.saldo(1), 5045.00);
+select pg_temp.igual('confirmar zero não lança', pg_temp.saldo(4), 18000.00);
+select pg_temp.falha('não confirma duas vezes', $$select fin_confirmar_vendas('{"ate":"2026-12-12","contas":[{"conta_id":1,"valor":45}]}')$$, 'já foram confirmadas');
+select pg_temp.falha('entrada de vendas não se cancela avulsa', $$select fin_cancelar((select id from fin_lancamento where origem='VENDAS'),'teste')$$, 'Vendas PDV');
+select pg_temp.falha('abertura travada com vendas confirmadas', $$select fin_abertura('{"data":"2026-12-10","saldos":[]}')$$, 'vendas confirmadas');
+select fin_desfazer_confirmacao(id,'teste') from fin_confirmacao;
+select pg_temp.igual('desfazer tira do saldo', pg_temp.saldo(1), 5000.00);
+delete from fin_confirmacao where desfeita; delete from fin_lancamento where origem='VENDAS';
+select pg_temp.igual('confirma todas', fin_confirmar_vendas('{"ate":"2026-12-12","contas":[{"conta_id":1,"valor":50},{"conta_id":3,"valor":510000},{"conta_id":4,"valor":70},{"conta_id":5,"valor":40000},{"conta_id":6,"valor":100}]}'), 5);
+select pg_temp.igual('cofre real confirmado', pg_temp.saldo(4), 18070.00);
 select pg_temp.igual('total de abertura em R$', (select round(sum(fin_priv.brl(saldo_inicial, moeda, '2026-12-10')),2) from fin_conta), 28000.00);
 select pg_temp.igual('retirada do caixa aparece', jsonb_array_length(fin_painel()->'pdv_retiradas'), 1);
 select fin_lancar('{"tipo":"SAIDA","data":"2026-12-14","conta_id":4,"valor":12,"categoria_id":15,"documento":"PDV-RET-50-BRL"}');
 select pg_temp.igual('retirada lançada some', jsonb_array_length(fin_painel()->'pdv_retiradas'), 0);
-select fin_salvar_regra(1,'USD',6);
 select pg_temp.igual('regra manda dólar ao cofre', pg_temp.saldo(6), 200.00);
 select pg_temp.falha('conta de outra moeda', $$select fin_salvar_regra(1,'USD',4)$$, 'mesma moeda');
 select pg_temp.falha('cofre negativo', $$select fin_lancar('{"tipo":"SAIDA","data":"2026-12-15","conta_id":4,"valor":99999,"categoria_id":15}')$$, 'Saldo insuficiente');
@@ -71,9 +84,10 @@ select pg_temp.igual('extrato termina no saldo', (fin_extrato(4,'2026-12-10','20
 select pg_temp.falha('período fechado', $$select fin_lancar('{"tipo":"SAIDA","data":"2026-12-15","conta_id":4,"valor":1,"categoria_id":15}')$$, 'fechada por contagem');
 select pg_temp.falha('refazer abertura com fechamento', $$select fin_abertura('{"data":"2026-12-10","saldos":[]}')$$, 'fechamento');
 select fin_desfazer_fechamento((select max(id) from fin_fechamento), 'teste');
-select pg_temp.igual('desfazer volta ao calculado', pg_temp.saldo(4), 18108.00);
-select pg_temp.igual('extrato soma igual ao saldo', (select (e->'linhas'->-1->>'saldo')::numeric from fin_extrato(4,'2026-12-10','2026-12-28') e), 18108.00);
-select fin_movimentos('2026-12-01','2026-12-28'), fin_pendentes(), fin_retiradas(), fin_fechamentos(), fin_pdv_detalhe('2026-12-10',1,'BRL'), fin_cancelados('2026-12-01','2026-12-28'), fin_chaves_extrato(1) \g /dev/null
+select pg_temp.igual('desfazer volta ao calculado', pg_temp.saldo(4), 18058.00);
+select pg_temp.igual('venda alterada depois aparece no controle', (select (x->>'pdv_agora')::numeric-(x->>'valor_pdv')::numeric from jsonb_array_elements(fin_vendas()->'confirmacoes') x where x->>'conta_id'='4'), 50.00);
+select pg_temp.igual('extrato soma igual ao saldo', (select (e->'linhas'->-1->>'saldo')::numeric from fin_extrato(4,'2026-12-10','2026-12-28') e), 18058.00);
+select fin_movimentos('2026-12-01','2026-12-28'), fin_pendentes(), fin_retiradas(), fin_fechamentos(), fin_pdv_detalhe('2026-12-10',1,'BRL'), fin_cancelados('2026-12-01','2026-12-28'), fin_chaves_extrato(1), fin_vendas_dias('2026-12-01',4) \g /dev/null
 -- acesso
 set local role authenticated;
 select pg_temp.falha('tabela fechada na API', 'select * from public.fin_lancamento', 'permission denied');
