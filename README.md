@@ -17,7 +17,7 @@ Pré-requisito: Python 3 (servidor local) e Node 22 (testes).
 Testes: `node --test financeiro/testes/*.js`. O teste do banco (`supabase/testes/fin_nucleo.sql`) roda em um Postgres separado, nunca no real.
 
 ## Acesso ao Financeiro
-As vendas do PDV ficam em um controle à parte e só entram no saldo quando confirmadas em Vendas PDV.
+As vendas do PDV ficam em um controle à parte e só entram no saldo quando aprovadas, dia a dia, em Vendas PDV. No dinheiro, vendido menos lançado vai para a conta Caixa, que recomeça do valor informado em cada dia.
 
 Só quem está em `public.fin_acesso` vê a aba; `pode_editar` libera lançamentos.
 
