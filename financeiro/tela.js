@@ -187,7 +187,6 @@ window.Financeiro = (() => {
     soltas.forEach(f => o.push(['alerta', `${esc(f.forma)} em ${NOME_MOEDA[f.moeda] || '?'}: ${din(f.valor, f.moeda)} sem conta`, `${f.vendas} venda(s) sem destino definido. Este valor não aparece no controle de nenhuma conta.`, edita() ? botao('regra', 'Escolher conta', 'btn-secondary', `data-forma="${f.id_forma}" data-moeda="${f.moeda}"`) : '']));
     const atras = diasAbertos().filter(d => d < P.hoje);
     if (atras.length && P.config.abertura_em) o.push(['alerta', `${atras.length} dia(s) de vendas para aprovar`, `Desde ${dt(atras[atras.length - 1])}. Confira quanto foi para cada conta.`, botao('ir', 'Aprovar', 'btn-primary', 'data-tela="vendas"')]);
-    if (P.config.abertura_em && edita() && !P.caixa.some(x => x.dia === P.hoje && x.informado !== null)) o.push(['info', 'Caixa de hoje ainda não informado', 'Diga quanto havia na gaveta no começo do dia.', botao('informar-caixa', 'Informar', 'btn-secondary', `data-dia="${P.hoje}"`)]);
     if (P.pdv_retiradas.length) o.push(['info', `${P.pdv_retiradas.length} retirada(s) do caixa da loja para lançar`, 'O dinheiro saiu da gaveta. Diga se foi despesa ou retirada de sócio.', botao('ver-ret-caixa', 'Lançar')]);
     if (nPend) o.push(['info', `${nPend} linha(s) de extrato para validar`, 'Já contam no saldo, mas ainda sem classificação.', botao('ir', 'Validar', 'btn-secondary', 'data-tela="extrato"')]);
     return o.map(([c, t, s, b]) => `<div class="fin-aviso ${c}"><div><b>${t}</b><span>${s}</span></div>${b}</div>`).join('');
@@ -296,25 +295,27 @@ window.Financeiro = (() => {
   // ───────── caixa da loja (gaveta com troco)
   function telaCaixa() {
     const cs = ativas(ehCaixa), dias = [...new Set(P.caixa.map(x => x.dia))];
-    return `<p class="fin-nota">Informe quanto havia na gaveta no <b>começo do dia</b>, antes das vendas. O saldo recomeça desse valor e soma a diferença das vendas aprovadas.</p>
+    return `<p class="fin-nota">A abertura do caixa no PDV entra sozinha todo dia. Ela <b>substitui</b> o saldo do dia anterior, não soma. Depois entra a diferença das vendas em dinheiro que você aprovar.</p>
       <div class="fin-contas">${cs.map(c => `<button type="button" class="fin-conta" data-fin="conta" data-id="${c.id}"><span>${ICONE.CAIXA} ${esc(c.nome)}</span><strong class="${c.saldo < 0 ? 'sai' : ''}">${din(c.saldo, c.moeda)}</strong><small>ver movimentos ›</small></button>`).join('')}</div>
-      ${dias.map(d => `<div class="card"><h3><span>${dt(d)} <small>${semana(d)}</small></span>${edita() ? botao('informar-caixa', P.caixa.some(x => x.dia === d && x.informado !== null) ? 'Alterar' : 'Informar', 'btn-secondary', `data-dia="${d}"`) : ''}</h3>${P.caixa.filter(x => x.dia === d).map(x => {
-        const inf = x.informado !== null, antes = P.caixa.some(y => y.conta_id === x.conta_id && y.dia < d && y.informado !== null), falta = inf && antes ? cent(x.informado - x.esperado) : 0;
-        return `<div class="fin-lin"><div><b>${NOME_MOEDA[x.moeda]}</b><small>${inf ? `começou com ${din(x.informado, x.moeda)}` : `não informado${x.pdv !== null ? ` · PDV abriu com ${din(x.pdv, x.moeda)}` : ''}`}${+x.movimento ? ` · no dia ${x.movimento > 0 ? '+' : ''}${din(x.movimento, x.moeda)}` : ''}</small>${falta ? `<small class="fin-aconf">${falta > 0 ? 'sobrou' : 'faltou'} ${din(Math.abs(falta), x.moeda)} em relação ao calculado (${din(x.esperado, x.moeda)})</small>` : ''}</div><span class="${x.final < 0 ? 'sai' : ''}">${din(x.final, x.moeda)}</span></div>`; }).join('')}</div>`).join('')}`;
+      ${dias.map(d => `<div class="card"><h3><span>${dt(d)} <small>${semana(d)}</small></span>${edita() ? botao('informar-caixa', 'Corrigir', 'btn-secondary', `data-dia="${d}"`) : ''}</h3>${P.caixa.filter(x => x.dia === d).map(x => {
+        const inf = x.inicio !== null, ant = P.caixa.find(y => y.conta_id === x.conta_id && y.dia < d && y.inicio !== null);
+        const pend = inf && ant && P.vendas.dias.filter(l => l.aberto && l.moeda === x.moeda && l.dia >= ant.dia && l.dia < d && conta(l.conta_id)?.tipo === 'COFRE').pop(), falta = inf && ant ? cent(x.inicio - x.esperado) : 0;
+        return `<div class="fin-lin"><div><b>${NOME_MOEDA[x.moeda]}</b><small>${inf ? `abriu com ${din(x.inicio, x.moeda)}${x.manual ? ` · corrigido por você${x.pdv !== null ? ` (PDV: ${din(x.pdv, x.moeda)})` : ''}` : ''}` : 'sem abertura no PDV, segue o saldo anterior'}${+x.movimento ? ` · no dia ${x.movimento > 0 ? '+' : ''}${din(x.movimento, x.moeda)}` : ''}</small>${pend ? `<small>aprove as vendas de ${dtCurta(pend.dia)} para ver se sobrou ou faltou</small>` : falta ? `<small class="fin-aconf">${falta > 0 ? 'sobrou' : 'faltou'} ${din(Math.abs(falta), x.moeda)} na abertura (calculado: ${din(x.esperado, x.moeda)})</small>` : ''}</div><span class="fin-num ${x.final < 0 ? 'sai' : ''}">${din(x.final, x.moeda)}</span></div>`; }).join('')}</div>`).join('')}`;
   }
   function formCaixa(dia) {
     if (!exigirAbertura()) return;
     const cs = ativas(ehCaixa), do_ = (d, c) => P.caixa.find(x => x.dia === d && x.conta_id === c.id);
-    const f = folha('Quanto havia no caixa', `<p class="fin-nota">Dinheiro na gaveta no começo do dia, antes das vendas.</p>${campo('Dia', `<input type="date" name="data" value="${dia}" min="${P.config.data_abertura}" max="${P.hoje}">`)}
+    const f = folha('Corrigir abertura do caixa', `<p class="fin-nota">Use se a abertura foi digitada errada no PDV. Deixe em branco para voltar ao valor do PDV.</p>${campo('Dia', `<input type="date" name="data" value="${dia}" min="${P.config.data_abertura}" max="${P.hoje}">`)}
       ${cs.map(c => campo(NOME_MOEDA[c.moeda], `<div class="fin-pre"><em>${SIMB[c.moeda]}</em>${campoValor('c' + c.id, c.moeda)}</div>`, `<i data-p="${c.id}"></i>`)).join('')}${campo('Observação', '<input name="obs" maxlength="300" placeholder="Opcional">')}`,
       { salvar: async v => {
         if (!v.data) throw new Error('Informe o dia.');
-        const contas = cs.map(c => ({ conta_id: c.id, valor: lerValor(v['c' + c.id], c.moeda), tinha: (do_(v.data, c)?.informado ?? null) !== null })).filter(x => x.valor !== null || x.tinha).map(({ conta_id, valor }) => ({ conta_id, valor }));
-        if (!contas.length) throw new Error('Informe pelo menos um valor (pode ser zero).');
+        const contas = cs.map(c => { const x = do_(v.data, c), n = lerValor(v['c' + c.id], c.moeda); return { conta_id: c.id, x, valor: n !== null && x && x.pdv !== null && n === +x.pdv ? null : n }; })
+          .filter(({ x, valor }) => valor === null ? x?.manual : !x || x.inicio === null || valor !== +x.inicio || (x.manual && v.obs !== (x.observacao || ''))).map(({ conta_id, valor }) => ({ conta_id, valor }));
+        if (!contas.length) return 'Nada mudou no caixa.';
         if (contas.some(x => x.valor < 0)) throw new Error('O caixa não pode ser negativo.');
-        await A.informarCaixa({ data: v.data, observacao: v.obs, contas }); return `✓ Caixa de ${dt(v.data)} registrado.`;
+        await A.informarCaixa({ data: v.data, observacao: v.obs, contas }); return `✓ Caixa de ${dt(v.data)} corrigido.`;
       } });
-    const preencher = () => cs.forEach(c => { const x = do_(f.data.value, c), v = x?.informado ?? x?.pdv ?? null; f['c' + c.id].value = escreverValor(v, c.moeda); f.obs.value = x?.observacao || f.obs.value; $(`[data-p="${c.id}"]`, f).textContent = x && x.pdv !== null ? `O PDV abriu com ${din(x.pdv, c.moeda)}` : ''; });
+    const preencher = () => cs.forEach(c => { const x = do_(f.data.value, c), v = x?.inicio ?? null; f['c' + c.id].value = escreverValor(v, c.moeda); f.obs.value = x?.observacao || f.obs.value; $(`[data-p="${c.id}"]`, f).textContent = x && x.pdv !== null ? `O PDV abriu com ${din(x.pdv, c.moeda)}` : ''; });
     f.data.addEventListener('change', () => { f.obs.value = ''; preencher(); }); preencher();
   }
   async function abrirVendasDia(d) {

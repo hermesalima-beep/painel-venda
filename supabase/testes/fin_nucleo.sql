@@ -45,13 +45,29 @@ select fin_aprovar_dia('{"dia":"2026-12-10","contas":[{"conta_id":4,"valor":90}]
 select pg_temp.igual('alterar substitui o valor', pg_temp.saldo(4), 18090.00);
 select pg_temp.igual('lançou mais: caixa cai no dia', fin_priv.saldo(pg_temp.cx('BRL'),'2026-12-10'), 240.05);
 select pg_temp.igual('caixa informado no dia seguinte não muda', pg_temp.saldo(pg_temp.cx('BRL')), 275.00);
-select pg_temp.igual('esperado x informado', (select (x->>'informado')::numeric-(x->>'esperado')::numeric from jsonb_array_elements(fin_caixa()) x where x->>'dia'='2026-12-11' and x->>'moeda'='BRL'), 34.95);
+select pg_temp.igual('esperado x informado', (select (x->>'inicio')::numeric-(x->>'esperado')::numeric from jsonb_array_elements(fin_caixa()) x where x->>'dia'='2026-12-11' and x->>'moeda'='BRL'), 34.95);
 select pg_temp.igual('extrato do caixa fecha', (select (e->'linhas'->-1->>'saldo')::numeric from fin_extrato(pg_temp.cx('BRL'),'2026-12-10','2026-12-28') e), 275.00);
 select fin_aprovar_dia('{"dia":"2026-12-11","contas":[{"conta_id":1,"valor":45}]}');
 select pg_temp.igual('banco: diferença não vai ao caixa', pg_temp.saldo(pg_temp.cx('BRL')), 275.00);
 select pg_temp.falha('entrada de vendas não se cancela avulsa', $$select fin_cancelar((select max(id) from fin_lancamento where origem='VENDAS' and not cancelado),'teste')$$, 'Vendas PDV');
 select pg_temp.falha('abertura travada com vendas aprovadas', $$select fin_abertura('{"data":"2026-12-10","saldos":[]}')$$, 'vendas confirmadas');
 select pg_temp.falha('regra não aponta para o caixa', format('select fin_salvar_regra(1,%L,%s)','USD',pg_temp.cx('USD')), 'mesma moeda');
+-- abertura do PDV entra sozinha e substitui o saldo, sem somar
+insert into fin_pdv_bruto(tabela,id,dados) values
+ ('caixa','901','{"DT_ABERTURA":"2026-12-13 08:00:00","DT_FECHAMENTO":"2026-12-13 18:00:00","STATUS_CAIXA":"FE"}'),
+ ('caixa','902','{"DT_ABERTURA":"2026-12-13 19:00:00","DT_FECHAMENTO":"2026-12-13 19:00:00","STATUS_CAIXA":"AB"}'),
+ ('entrada','901','{"ID_CAIXA_CHICA":901,"ID_MOEDA":3,"VL_ENTRADA":300,"OBSERVACAO":"APERTURADA CAJA CHICA: 901"}'),
+ ('entrada','902','{"ID_CAIXA_CHICA":902,"ID_MOEDA":3,"VL_ENTRADA":352.05,"OBSERVACAO":"APERTURADA CAJA CHICA: 902"}'),
+ ('entrada','903','{"ID_CAIXA_CHICA":902,"ID_MOEDA":3,"VL_ENTRADA":5,"OBSERVACAO":"TROCO"}');
+select pg_temp.igual('PDV abre o caixa sozinho', fin_priv.saldo(pg_temp.cx('BRL'),'2026-12-13'), 300.00);
+select pg_temp.igual('dia seguinte substitui, não soma', fin_priv.saldo(pg_temp.cx('BRL'),'2026-12-14'), 352.05);
+select fin_informar_caixa(jsonb_build_object('data','2026-12-14','contas',jsonb_build_array(jsonb_build_object('conta_id',pg_temp.cx('BRL'),'valor',350))));
+select pg_temp.igual('correção vale mais que o PDV', pg_temp.saldo(pg_temp.cx('BRL')), 350.00);
+select pg_temp.igual('esperado é o dia anterior', (select (x->>'esperado')::numeric from jsonb_array_elements(fin_caixa()) x where x->>'dia'='2026-12-14' and x->>'moeda'='BRL'), 300.00);
+select pg_temp.igual('extrato com aberturas fecha', (select (e->'linhas'->-1->>'saldo')::numeric - (e->>'final')::numeric from fin_extrato(pg_temp.cx('BRL'),'2026-12-10','2026-12-28') e), 0.00);
+select fin_informar_caixa(jsonb_build_object('data','2026-12-14','contas',jsonb_build_array(jsonb_build_object('conta_id',pg_temp.cx('BRL'),'valor',null))));
+select pg_temp.igual('apagar a correção volta ao PDV', pg_temp.saldo(pg_temp.cx('BRL')), 352.05);
+delete from fin_pdv_bruto where id in ('901','902','903') and tabela in ('caixa','entrada');
 select fin_desfazer_confirmacao(id,'teste') from fin_confirmacao where not desfeita;
 select pg_temp.igual('desfazer tira do saldo e do caixa', pg_temp.saldo(1) + pg_temp.saldo(4) + pg_temp.saldo(pg_temp.cx('BRL')), 23275.00);
 delete from fin_confirmacao where desfeita; delete from fin_lancamento where origem='VENDAS';

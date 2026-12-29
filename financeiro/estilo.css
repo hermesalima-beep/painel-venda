@@ -54,7 +54,7 @@
 .fin-conta .fin-aconf,.fin-topo .fin-aconf{display:block;color:var(--warn);margin-top:4px}.fin-mesnome{display:inline-block}.fin-mesnome::first-letter{text-transform:uppercase}
 .fin-conf{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--accent2);padding:8px 0 10px 12px;border-bottom:1px solid var(--border)}.fin-conf small{display:block;color:var(--muted);margin-top:2px}.fin-conf small.alerta,.fin-bloco small.alerta{color:var(--warn)}.fin-conf .btn{flex:none}
 .fin-bloco{border:1px solid var(--border);border-radius:12px;padding:6px 12px 12px;margin-bottom:10px}.fin-bloco small{display:block;color:var(--muted);font-size:12px;margin:4px 0}.fin-bloco input:not([type=checkbox]){width:100%;min-width:0;min-height:44px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:18px}.fin-bloco input:disabled{opacity:.4}
-.fin-forma{display:block;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;text-align:left;cursor:pointer}.fin-lin .fin-aconf{color:var(--warn)}.fin-conf .fin-chips{margin:0;flex:none}
+.fin-lin .fin-num{flex:none;white-space:nowrap}.fin-forma{display:block;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;text-align:left;cursor:pointer}.fin-lin .fin-aconf{color:var(--warn)}.fin-conf .fin-chips{margin:0;flex:none}
 @media(max-width:900px){.fin-contas{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){
   .fin-contas{gap:8px}.fin-conta{padding:12px;min-width:0}.fin-conta strong{font-size:16px;overflow-wrap:anywhere}.fin-topo strong{font-size:26px}.fin-kpis{grid-template-columns:1fr 1fr}
