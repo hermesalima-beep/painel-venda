@@ -293,7 +293,7 @@ table.ltx tbody tr.ldetail td{background:#11192a;padding:6px 14px 10px;}
       <div class="cbox"><canvas id="chartVendor"></canvas></div>
     </div>
     <div class="card">
-      <h3>Vendas por Dia <small>barras = atual · vermelho = mês anterior · tracejado = quanto era preciso vender no dia para bater R$50 mil (verde) e R$100 mil (azul)</small></h3>
+      <h3>Vendas por Dia <small>barras = atual · vermelho = mês anterior · amarelo = mês perfeito (recorde do mesmo dia nos 12 meses anteriores) · tracejado = quanto era preciso vender no dia para bater R$50 mil (verde) e R$100 mil (azul)</small></h3>
       <div class="cbox"><canvas id="chartDay"></canvas></div>
     </div>
   </div>
@@ -805,6 +805,18 @@ function renderVendorChart(data){
     filters.vendorClick=(filters.vendorClick===v)?null:v; filters.dayClick=null; renderAll(getFiltered());
   });
 }
+// Mês perfeito: maior venda da loja no mesmo dia do mês, nos 12 meses anteriores ao mês exibido.
+// O próprio mês fica de fora para que um recorde novo apareça como barra acima da linha.
+function recordeDoDia(porDia, dayKey){
+  const [d,m,y]=dayKey.split('/'); let melhor=null;
+  for(let i=1;i<=12;i++){
+    const n=+y*12+(+m-1)-i;
+    const k=d+'/'+String(n%12+1).padStart(2,'0')+'/'+Math.floor(n/12);
+    const v=porDia.get(k);
+    if(v!=null&&(!melhor||v>melhor.valor)) melhor={valor:v,dia:k};
+  }
+  return melhor;
+}
 function renderDayChart(data){
   const m=aggBy(data,t=>t.dayKey);
   const e=[...m.entries()].sort((a,b)=>sortDays(a[0],b[0]));
@@ -821,19 +833,22 @@ function renderDayChart(data){
     const v=prevMap.get(pk); return v!=null?v:null;
   });
 
+  const recordes=labels.map(d=>recordeDoDia(prevMap,d));
+
   if(charts['day']) charts['day'].destroy();
   charts['day']=new Chart(document.getElementById('chartDay'),{
     type:'bar',
     data:{labels,datasets:[
       {type:'bar', label:'Vendas (atual)', data:values, backgroundColor:'#34d399', borderRadius:6, order:3},
       {type:'line',label:'Mês anterior',  data:prevValues, borderColor:'#f3766b', backgroundColor:'transparent', pointBackgroundColor:'#f3766b', pointRadius:3, borderWidth:2, tension:.2, spanGaps:false, order:1},
+      {type:'line',label:'Mês perfeito (recorde do dia)', data:recordes.map(r=>r&&r.valor), recordes, borderColor:'#fde047', backgroundColor:'transparent', pointBackgroundColor:'#fde047', pointRadius:3, borderWidth:2.5, tension:0, spanGaps:false, order:0},
       ...METAS.map(m=>({type:'line',label:'Meta '+m.nome+' (por dia)', data:labels.map(d=>metaDoDia(m.valor,prevMap,d)), borderColor:m.cor, backgroundColor:'transparent', pointRadius:0, borderWidth:2, borderDash:[7,4], order:0}))
     ]},
     options:{
       responsive:true,
       plugins:{
         legend:{display:true,labels:{color:'#9aa6c1',font:{size:11},boxWidth:14}},
-        tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtM(c.raw)}}
+        tooltip:{callbacks:{label:c=>{ const r=c.dataset.recordes?.[c.dataIndex]; return c.dataset.label+': '+fmtM(c.raw)+(r?' em '+r.dia:''); }}}
       },
       scales:{
         x:{ticks:{color:'#9aa6c1'},grid:{display:false}},
