@@ -21,7 +21,7 @@ window.FinApi = (() => {
     cotar: (p_data, p_moeda, p_fator) => rpc('fin_cotar', { p_data, p_moeda, p_fator }),
     criarCategoria: (p_nome, p_natureza) => rpc('fin_criar_categoria', { p_nome, p_natureza }),
     salvarConta: j => rpc('fin_salvar_conta', { j }),
-    salvarRegra: (p_forma, p_moeda, p_conta) => rpc('fin_salvar_regra', { p_forma, p_moeda, p_conta }),
+    salvarRegra: (p_forma, p_moeda, p_conta, p_desde) => rpc('fin_salvar_regra', { p_forma, p_moeda, p_conta, p_desde }),
     inicioPdv: p_data => rpc('fin_salvar_inicio_pdv', { p_data }),
     conferir: (p_conta, p_data, p_contado, p_obs) => rpc('fin_conferir', { p_conta, p_data, p_contado, p_obs }),
     fechar: j => rpc('fin_fechar', { j }),

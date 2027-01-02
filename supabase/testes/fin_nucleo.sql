@@ -29,7 +29,7 @@ select public.fin_abertura('{"data":"2026-12-10","pyg":1000,"usd":5,"saldos":[{"
  "retiradas":[{"data":"2026-10-20","valor_brl":-300,"socio_id":1,"descricao":"ESTORNO"},{"data":"2026-12-10","valor_brl":2000,"socio_id":2,"conta_id":4,"descricao":"RETIRADA DE LUCRO"}]}');
 select pg_temp.igual('vendas não mexem no saldo: Itaú', pg_temp.saldo(1), 5000.00);
 select pg_temp.igual('vendas não mexem no saldo: cofre real', pg_temp.saldo(4), 18000.00);
-select pg_temp.igual('dólar em dinheiro fica sem conta', (select count(*) from jsonb_array_elements(fin_vendas()->'linhas') x where x->>'moeda'='USD' and x->>'conta_id' is null), 1::bigint);
+select pg_temp.igual('dólar em dinheiro fica sem conta', (select count(*) from fin_priv.pdv_dia where moeda='USD' and conta_id is null), 1::bigint);
 select fin_salvar_regra(1,'USD',6);
 select pg_temp.igual('a aprovar por conta', (select string_agg((x->>'id')||'='||(x->>'a_confirmar')::numeric::int, ',' order by (x->>'id')::int) from jsonb_array_elements(fin_painel()->'contas') x where x->>'tipo' <> 'CAIXA'), '1=50,2=0,3=510000,4=70,5=40000,6=100');
 create function pg_temp.cx(m text) returns int language sql as $$ select id from fin_conta where tipo='CAIXA' and moeda=m $$;
@@ -68,6 +68,14 @@ select pg_temp.igual('extrato com aberturas fecha', (select (e->'linhas'->-1->>'
 select fin_informar_caixa(jsonb_build_object('data','2026-12-14','contas',jsonb_build_array(jsonb_build_object('conta_id',pg_temp.cx('BRL'),'valor',null))));
 select pg_temp.igual('apagar a correção volta ao PDV', pg_temp.saldo(pg_temp.cx('BRL')), 352.05);
 delete from fin_pdv_bruto where id in ('901','902','903') and tabela in ('caixa','entrada');
+-- destino com data de início (neste ponto o pix em real de 11/12 está aprovado na conta 1)
+select pg_temp.falha('regra não muda dia aprovado', $$select fin_salvar_regra((select id_forma from fin_priv.pdv_dia where conta_id=1 limit 1),'BRL',2,'2026-12-11')$$, 'já foram aprovadas');
+insert into fin_pdv_movimento(id_movimento,dt,tipo,valor,id_moeda,moeda,id_forma,forma,id_venda,cd_venda,venda_cancelada,origem,dados)
+  select 990001,'2026-12-15','E',77,3,'REAL(IS)',id_forma,forma,990001,990001,false,'VENDA','{}' from fin_priv.pdv_dia where conta_id=1 limit 1;
+select fin_salvar_regra((select id_forma from fin_priv.pdv_dia where conta_id=1 limit 1),'BRL',2,'2026-12-12');
+select pg_temp.igual('antes da data fica na conta antiga', (select sum(valor) from fin_priv.pdv_dia where conta_id=1), 50.00);
+select pg_temp.igual('da data em diante vai para a nova', (select sum(valor) from fin_priv.pdv_dia where conta_id=2), 77.00);
+delete from fin_regra_pdv where conta_id=2; delete from fin_pdv_movimento where id_movimento=990001;
 select fin_desfazer_confirmacao(id,'teste') from fin_confirmacao where not desfeita;
 select pg_temp.igual('desfazer tira do saldo e do caixa', pg_temp.saldo(1) + pg_temp.saldo(4) + pg_temp.saldo(pg_temp.cx('BRL')), 23275.00);
 delete from fin_confirmacao where desfeita; delete from fin_lancamento where origem='VENDAS';
@@ -90,7 +98,7 @@ select pg_temp.igual('câmbio origem', pg_temp.saldo(4), 17958.00);
 select pg_temp.igual('câmbio destino', pg_temp.saldo(5), 660000.00);
 select fin_lancar('{"tipo":"RETIRADA","data":"2026-12-15","conta_id":5,"valor":100000,"socio_id":1}');
 select pg_temp.igual('retirada em guarani vira R$', (select valor_brl from fin_lancamento where conta_id=5 and tipo='RETIRADA'), 100.00);
-select pg_temp.igual('retiradas no ano por sócio', (select (x->>'brl')::numeric from jsonb_array_elements(fin_painel()->'retiradas_ano') x where x->>'id'='1'), -200.00);
+select pg_temp.igual('retiradas no ano por sócio', (select (x->>'brl')::numeric from jsonb_array_elements(fin_painel('2026-12-28')->'retiradas_ano') x where x->>'id'='1'), -200.00);
 select fin_cancelar((select id from fin_lancamento where tipo='TRANSF_SAIDA'), 'teste');
 select pg_temp.igual('cancelar desfaz os dois lados', (select count(*) from fin_lancamento where cancelado), 2::bigint);
 -- extrato
